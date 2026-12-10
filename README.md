@@ -1,27 +1,54 @@
 # Dibuja con qué destruirla 💥
 
-**Juega: https://dibuja-y-destruye.vercel.app**
+**Dibuja cualquier cosa y mira cómo hace pedazos una página web.**
 
-Dibuja lo que quieras. La IA lo reconoce, grita su nombre, y tu dibujo cobra vida y hace pedazos una página web. También puede ser la tuya: pega una URL.
+### 👉 [dibuja-y-destruye.vercel.app](https://dibuja-y-destruye.vercel.app)
 
-Construido en el Supabase Builder Day Santiago.
+Sin registro y pensado para el celular. Construido en el **Supabase Builder Day Santiago**.
 
-## Qué pasa cuando tocas ¡Soltar!
+## Cómo se juega
 
-1. Tu dibujo cobra peso y cae sobre la página.
-2. La IA (Gemini) adivina qué es.
-3. Usa un poder según lo que sea: explosión, fuego, hielo, rayo, ola, zarpazo o aplastón.
-4. Cobra vida: camina, vuela, rebota o salta rompiendo lo que queda.
-5. Tu récord queda en el muro y en el ranking.
+1. **Dibuja** lo que quieras, con varios trazos y colores.
+2. Toca **¡Soltar!** Tu dibujo cobra peso y cae sobre la página.
+3. La **IA adivina qué es** y lo grita.
+4. Usa un **poder** según lo que sea: explosión, fuego, hielo, rayo, ola, zarpazo o aplastón.
+5. **Cobra vida**: camina, vuela, rebota o salta rompiendo lo que queda.
+
+¿No quieres dibujar?
+
+- **Armas:** lanzallamas 🔥, bomba 💣, rayo ⚡, chancla voladora 🩴, pisotón 🦶, paloma 🐦 y ovni 🛸.
+- **Cosas listas para lanzar:** bomba, cohete, gato, pez, rayo y mono de nieve.
+
+¿Y la víctima? Una web conocida al azar, o **la tuya**: pega la URL y destrúyela, pantalla por pantalla.
 
 ## Cómo usa Supabase
 
-- **Database:** guarda cada destrucción, con permisos por RLS.
-- **Realtime:** el muro y el ranking se actualizan en vivo.
-- **Edge Functions:** `juez` (reconoce el dibujo), `voz` (grita con ElevenLabs) y `captura` (foto de tu web con Firecrawl). Las claves viven como secretos.
+| Función | Para qué |
+|---|---|
+| **Database** | Guarda cada destrucción (dibujo, nombre, % de daño). Permisos con Row Level Security. |
+| **Realtime** | El muro y el ranking se actualizan en vivo cuando otra persona juega. |
+| **Edge Functions** | `juez`: Gemini reconoce el dibujo y elige poder y movimiento.<br>`voz`: ElevenLabs grita el resultado.<br>`captura`: Firecrawl fotografía la URL que pegues, con límite de uso. |
 
-## Hecho con
+Las claves de las APIs viven como secretos en las Edge Functions. La clave `anon` que está en `config.js` es pública por diseño.
 
-HTML, CSS y JavaScript sin build, [Matter.js](https://brm.io/matter-js/) para la física y Web Audio para los sonidos.
+Los dibujos ofensivos que la IA detecta no se publican en el muro ni en el ranking.
 
-Para correrlo: `npx serve .`
+## Cómo está hecho
+
+HTML, CSS y JavaScript sin build. [Matter.js](https://brm.io/matter-js/) para la física: la página es una imagen cortada en cuadritos quietos que se sueltan al recibir un golpe. Deploy en Vercel.
+
+| Archivo | Qué hace |
+|---|---|
+| `app.js` | Dibujo, física y turnos del juego |
+| `poderes.js`, `vida.js` | Los ataques y los dibujos que cobran vida |
+| `armas.js`, `cosas.js` | Armas y cosas prehechas |
+| `db.js`, `marcador.js` | Muro y ranking con Supabase |
+| `juez.js`, `voz.js`, `sonido.js` | IA, voz y efectos de sonido |
+| `webpropia.js`, `conocidas.js` | Las páginas víctimas |
+| `supabase/functions/` | Las tres Edge Functions |
+
+## Correrlo
+
+```bash
+npx serve .
+```
