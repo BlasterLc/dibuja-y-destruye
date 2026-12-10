@@ -4,6 +4,7 @@ import { guardar, iniciarMuro } from './db.js';
 import { silbido, golpe, efecto } from './sonido.js';
 import { decir, precargar } from './voz.js';
 import { PODERES } from './poderes.js';
+import { darVida, vivir } from './vida.js';
 
 const { Engine, Bodies, Body, Composite } = Matter;
 const $ = (id) => document.getElementById(id);
@@ -24,6 +25,7 @@ let color = '#ff3d1f';
 let propia = null;     // captura de la web de la persona, si pegó una
 let proyectiles = [];  // dibujos que ya cobraron peso
 let rayos = [];
+let vivos = [];        // dibujos que cobraron vida
 let fogonazo = null;
 let demo = true;
 let turno = 0;         // cambia al reiniciar, para descartar respuestas viejas
@@ -57,6 +59,7 @@ function nuevaPagina() {
   rotos = 0;
   proyectiles = [];
   rayos = [];
+  vivos = [];
   fogonazo = null;
   trazos = [];
   $('resultado').hidden = true;
@@ -149,6 +152,7 @@ function soltarDibujo() {
     tam: final,
     edad: 0,
     impacto: false,
+    rotosAntes: rotos,
   };
   proyectiles.push(proyectil);
 
@@ -177,7 +181,7 @@ function usarPoder(poder, centro) {
 
 async function terminar(veredicto, dibujo, proyectil, deEsteTurno) {
   $('pista').textContent = 'La IA está mirando tu dibujo…';
-  const { objeto, grito, comentario, poder } = await veredicto;
+  const { objeto, grito, comentario, poder, movimiento } = await veredicto;
   if (deEsteTurno !== turno) return;
   gritar(grito);
   decir(grito);
@@ -186,7 +190,17 @@ async function terminar(veredicto, dibujo, proyectil, deEsteTurno) {
     $('pista').textContent = `Poder: ${elegido.nombre}`;
     efecto(poder);
     usarPoder(elegido, proyectil.golpeEn || { x: W / 2, y: (H + arriba) / 2 });
-    await new Promise((ok) => setTimeout(ok, 1700));
+    await new Promise((ok) => setTimeout(ok, 1500));
+    if (deEsteTurno !== turno) return;
+  }
+  if (movimiento) {
+    // El dibujo caído se levanta y sigue destruyendo.
+    proyectiles = proyectiles.filter((p) => p !== proyectil);
+    Composite.remove(engine.world, proyectil.cuerpo);
+    const vivo = darVida(movimiento, proyectil);
+    vivos.push(vivo);
+    $('pista').textContent = `${vivo.frase}…`;
+    await new Promise((ok) => setTimeout(ok, 3100));
     if (deEsteTurno !== turno) return;
   }
   const porcentaje = Math.round((rotos / cuadros.length) * 100);
@@ -198,7 +212,9 @@ async function terminar(veredicto, dibujo, proyectil, deEsteTurno) {
   // Si ya está dibujando de nuevo, no se le tapa la pantalla.
   $('resultado').hidden = trazos.length > 0;
   $('pista').textContent = 'Dibuja otra cosa';
-  guardar({ objeto: objeto || 'algo misterioso', porcentaje, dibujo });
+  // Al muro y al ranking va el daño de este dibujo, no el acumulado.
+  const dano = Math.round(((rotos - proyectil.rotosAntes) / cuadros.length) * 100);
+  guardar({ objeto: objeto || 'algo misterioso', porcentaje: dano, dibujo });
 }
 
 function gritar(texto) {
@@ -304,6 +320,15 @@ function pintar() {
     pintarLineas(p.lineas);
     ctx.restore();
   }
+  for (const v of vivos) {
+    if (!v.pose) continue;
+    ctx.save();
+    ctx.translate(v.pose.x, v.pose.y);
+    ctx.rotate(v.pose.giro);
+    ctx.scale(v.pose.espejo ? -v.pose.escala : v.pose.escala, v.pose.escala);
+    pintarLineas(v.lineas);
+    ctx.restore();
+  }
   const ahora = performance.now();
   rayos = rayos.filter((r) => r.hasta > ahora);
   for (const r of rayos) {
@@ -338,6 +363,7 @@ function cuadro(ahora) {
   antes = ahora;
   while (acumulado >= PASO) {
     romper();
+    vivos = vivos.filter((v) => vivir(v, { W, H, arriba, cuadros, soltar: soltarCuadro }));
     Engine.update(engine, PASO);
     acumulado -= PASO;
   }
