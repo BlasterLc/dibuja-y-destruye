@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Dibuja con qué destruirla</title>
+  <meta name="description" content="Dibuja cualquier cosa. Cobra peso, le cae encima a una página web y la hace pedazos.">
+  <meta property="og:title" content="Dibuja con qué destruirla">
+  <meta property="og:description" content="Dibuja cualquier cosa y mira cómo destruye una página web.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💥</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Dibuja con qué <em>destruirla</em></h1>
+    <p id="pista">Mira…</p>
+  </header>
+
+  <main id="escenario">
+    <canvas id="lienzo" aria-label="Dibuja aquí con el dedo o el mouse"></canvas>
+    <div id="grito" aria-live="assertive"></div>
+    <div id="resultado" hidden>
+      <p class="cifra"><span id="porcentaje">0</span>%</p>
+      <p id="frase">destruida</p>
+      <div class="botones">
+        <button id="seguir" type="button">Seguir rompiendo</button>
+        <button id="nueva" type="button" class="secundario">Página nueva</button>
+      </div>
+    </div>
+  </main>
+
+  <section id="muro">
+    <div class="firma">
+      <label for="apodo">Firma tus destrozos</label>
+      <input id="apodo" maxlength="20" placeholder="tu apodo" autocomplete="off">
+    </div>
+    <h2>Últimas destrucciones</h2>
+    <ul id="ultimas"><li class="vacio">Todavía nadie. Sé la primera víctima… digo, victimario.</li></ul>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/npm/matter-js@0.20.0/build/matter.min.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
