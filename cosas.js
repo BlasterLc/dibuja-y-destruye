@@ -23,7 +23,7 @@ function ovalo(color, cx, cy, rx, ry = rx) {
 
 export const COSAS = [
   {
-    icono: '💣', objeto: 'una bomba', grito: '¡BOMBAZO!', poder: 'explosion', movimiento: 'rebota',
+    icono: '💣', objeto: 'una bomba', grito: '¡LA BOMBA!', poder: 'explosion', movimiento: 'rebota',
     comentario: 'La página pidió explicaciones. La bomba no dio ninguna.',
     trazos: [
       ovalo(NEGRO, 0, 0.2, 0.75), ovalo(NEGRO, 0, 0.2, 0.45), ovalo(NEGRO, 0, 0.2, 0.15),
@@ -31,7 +31,7 @@ export const COSAS = [
     ],
   },
   {
-    icono: '🚀', objeto: 'un cohete', grito: '¡COHETAZO!', poder: 'fuego', movimiento: 'vuela',
+    icono: '🚀', objeto: 'un cohete', grito: '¡DESPEGUE!', poder: 'fuego', movimiento: 'vuela',
     comentario: 'Iba a la Luna, pero pasó por tu página primero.',
     trazos: [
       linea(AZUL, [-0.35, 0.5], [-0.35, -0.4], [0, -1], [0.35, -0.4], [0.35, 0.5], [-0.35, 0.5]),
@@ -41,7 +41,7 @@ export const COSAS = [
     ],
   },
   {
-    icono: '🐱', objeto: 'un gato', grito: '¡GATAZO!', poder: 'zarpazo', movimiento: 'camina',
+    icono: '🐱', objeto: 'un gato', grito: '¡UN GATO!', poder: 'zarpazo', movimiento: 'camina',
     comentario: 'No fue personal. Los gatos tiran cosas.',
     trazos: [
       ovalo(ROJO, 0, 0.1, 0.75),
@@ -52,7 +52,7 @@ export const COSAS = [
     ],
   },
   {
-    icono: '🐟', objeto: 'un pez', grito: '¡PEZAZO!', poder: 'ola', movimiento: 'vuela',
+    icono: '🐟', objeto: 'un pez', grito: '¡AL AGUA!', poder: 'ola', movimiento: 'vuela',
     comentario: 'Trajo el mar completo, por si acaso.',
     trazos: [
       ovalo(AZUL, -0.15, 0, 0.7, 0.45),
@@ -62,7 +62,7 @@ export const COSAS = [
     ],
   },
   {
-    icono: '⚡', objeto: 'un rayo', grito: '¡RAYAZO!', poder: 'rayo', movimiento: 'salta',
+    icono: '⚡', objeto: 'un rayo', grito: '¡UN RAYO!', poder: 'rayo', movimiento: 'salta',
     comentario: 'La página quedó sin luz y sin dignidad.',
     trazos: [
       linea(AMARILLO, [0.25, -1], [-0.45, 0.1], [0, 0.1], [-0.25, 1], [0.5, -0.2], [0.05, -0.2], [0.25, -1]),
@@ -70,7 +70,7 @@ export const COSAS = [
     ],
   },
   {
-    icono: '⛄', objeto: 'un mono de nieve', grito: '¡NEVAZO!', poder: 'hielo', movimiento: 'salta',
+    icono: '⛄', objeto: 'un mono de nieve', grito: '¡QUÉ FRÍO!', poder: 'hielo', movimiento: 'salta',
     comentario: 'Congeló la página en pleno diciembre.',
     trazos: [
       ovalo(AZUL, 0, 0.45, 0.55), ovalo(AZUL, 0, -0.38, 0.35),

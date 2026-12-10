@@ -23,7 +23,9 @@ let numeroPagina = 0;
 let trazos = [];       // lo que se está dibujando
 let trazando = false;
 let color = '#ff3d1f';
-let propia = null;     // captura de la web de la persona, si pegó una
+let partes = [];       // capturas de la web actual, de arriba hacia abajo (vacío = página inventada)
+let parte = 0;
+let conocidas = [];    // webs conocidas para sortear
 let proyectiles = [];  // dibujos que ya cobraron peso
 let rayos = [];
 let vivos = [];        // dibujos que cobraron vida
@@ -40,7 +42,8 @@ function nuevaPagina() {
   arriba = Math.round(H * 0.24);
   engine = Engine.create();
   engine.gravity.y = 1.4;
-  imagen = propia ? recortar(propia, W, H - arriba) : dibujarPagina(numeroPagina, W, H - arriba, dpr);
+  imagen = partes[parte] ? recortar(partes[parte], W, H - arriba) : dibujarPagina(numeroPagina, W, H - arriba, dpr);
+  $('nueva').textContent = parte < partes.length - 1 ? 'Seguir bajando ↓' : 'Otra página';
 
   lado = Math.max(18, Math.min(30, W / 17));
   const columnas = Math.round(W / lado);
@@ -79,6 +82,51 @@ function recortar(img, ancho, alto) {
   g.drawImage(img, (c.width - img.naturalWidth * escala) / 2, 0, img.naturalWidth * escala, img.naturalHeight * escala);
   return c;
 }
+
+function cargarImagen(src) {
+  return new Promise((ok, mal) => {
+    const img = new Image();
+    img.onload = () => ok(img);
+    img.onerror = mal;
+    img.src = src;
+  });
+}
+
+// Sortea una web conocida distinta de la anterior y carga sus partes.
+let ultima = null;
+async function sortear() {
+  const otras = conocidas.filter((c) => c !== ultima);
+  if (!otras.length) return false;
+  ultima = otras[Math.floor(Math.random() * otras.length)];
+  try {
+    partes = await Promise.all(ultima.partes.map(cargarImagen));
+    parte = 0;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function cargarConocidas() {
+  try {
+    conocidas = (await import('./conocidas.js')).CONOCIDAS;
+    await sortear();
+  } catch {
+    // Sin lista de webs conocidas se usan las páginas inventadas.
+  }
+}
+
+// Las armas (armas.js) atacan por aquí. `usar` recibe el mismo juego que los poderes.
+window.juego = {
+  atacar(usar, centro) {
+    jugar();
+    trazos = [];
+    botones();
+    $('resultado').hidden = true;
+    usarPoder({ usar }, centro);
+  },
+  porcentaje: () => Math.round((rotos / cuadros.length) * 100),
+};
 
 function botones() {
   const vacio = demo || !trazos.length;
@@ -437,7 +485,8 @@ $('colores').addEventListener('click', (e) => {
   jugar();
 });
 window.addEventListener('pagina-propia', (e) => {
-  propia = e.detail.imagen;
+  partes = e.detail.imagenes || [e.detail.imagen];
+  parte = 0;
   jugar();
   nuevaPagina();
   $('pista').textContent = 'Esa es tu página. Dibuja con qué destruirla';
@@ -445,9 +494,12 @@ window.addEventListener('pagina-propia', (e) => {
 });
 
 $('seguir').addEventListener('click', () => { $('resultado').hidden = true; });
-$('nueva').addEventListener('click', () => {
-  numeroPagina++;
-  propia = null;
+$('nueva').addEventListener('click', async () => {
+  if (parte < partes.length - 1) parte++;
+  else if (!(await sortear())) {
+    numeroPagina++;
+    partes = [];
+  }
   nuevaPagina();
   $('pista').textContent = 'Dibuja lo que quieras y toca ¡Soltar!';
 });
@@ -495,7 +547,7 @@ async function portada() {
   soltarDibujo();
   await pausa(750);
   if (!sigue()) return;
-  gritar('¡GATAZO!');
+  gritar('¡UN GATO!');
   $('pista').textContent = 'Ahora tú: dibuja con el dedo';
   await pausa(4000);
   if (!sigue()) return;
@@ -503,7 +555,7 @@ async function portada() {
   portada();
 }
 
-await Promise.race([document.fonts.ready, new Promise((ok) => setTimeout(ok, 800))]);
+await Promise.race([Promise.all([document.fonts.ready, cargarConocidas()]), new Promise((ok) => setTimeout(ok, 1500))]);
 nuevaPagina();
 requestAnimationFrame(cuadro);
 portada();
