@@ -33,6 +33,18 @@
     </div>
   </main>
 
+  <div id="herramientas">
+    <div id="colores" role="group" aria-label="Color del lápiz">
+      <button type="button" style="--c:#ff3d1f" data-color="#ff3d1f" aria-label="Rojo" aria-pressed="true"></button>
+      <button type="button" style="--c:#17120e" data-color="#17120e" aria-label="Negro" aria-pressed="false"></button>
+      <button type="button" style="--c:#2f6bff" data-color="#2f6bff" aria-label="Azul" aria-pressed="false"></button>
+      <button type="button" style="--c:#17b35a" data-color="#17b35a" aria-label="Verde" aria-pressed="false"></button>
+      <button type="button" style="--c:#ffc300" data-color="#ffc300" aria-label="Amarillo" aria-pressed="false"></button>
+    </div>
+    <button type="button" id="deshacer" aria-label="Deshacer" disabled>↶</button>
+    <button type="button" id="soltar" disabled>¡Soltar!</button>
+  </div>
+
   <section id="muro">
     <div class="firma">
       <label for="apodo">Firma tus destrozos</label>
@@ -44,5 +56,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/matter-js@0.20.0/build/matter.min.js"></script>
   <script type="module" src="app.js"></script>
+  <script type="module" src="webpropia.js"></script>
 </body>
 </html>

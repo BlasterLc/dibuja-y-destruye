@@ -24,8 +24,9 @@ function aImagen(trazos) {
   ctx.translate(-(x0 + x1) / 2, -(y0 + y1) / 2);
   ctx.lineCap = ctx.lineJoin = 'round';
   ctx.lineWidth = 9 / escala;
-  ctx.strokeStyle = '#000';
   for (const t of trazos) {
+    // Con su color, para que la IA lo reconozca mejor.
+    ctx.strokeStyle = t.color || '#000';
     ctx.beginPath();
     ctx.moveTo(t[0].x, t[0].y);
     for (const p of t) ctx.lineTo(p.x, p.y);
@@ -43,7 +44,10 @@ export async function juzgar(trazos) {
       signal: AbortSignal.timeout(8000),
     });
     if (!r.ok) return alAzar();
-    return await r.json();
+    const v = await r.json();
+    // A veces la IA cuela letras raras como "Ļ"; se les quita la cedilla.
+    v.grito = v.grito.normalize('NFD').replace(/\u0327/g, '').normalize('NFC');
+    return v;
   } catch {
     return alAzar();
   }

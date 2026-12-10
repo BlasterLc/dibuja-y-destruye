@@ -20,7 +20,8 @@ let engine, imagen, cuadros = [], rotos = 0;
 let numeroPagina = 0;
 let trazos = [];       // lo que se está dibujando
 let trazando = false;
-let relojSoltar = null;
+let color = '#ff3d1f';
+let propia = null;     // captura de la web de la persona, si pegó una
 let proyectiles = [];  // dibujos que ya cobraron peso
 let rayos = [];
 let fogonazo = null;
@@ -36,7 +37,7 @@ function nuevaPagina() {
   arriba = Math.round(H * 0.24);
   engine = Engine.create();
   engine.gravity.y = 1.4;
-  imagen = dibujarPagina(numeroPagina, W, H - arriba, dpr);
+  imagen = propia ? recortar(propia, W, H - arriba) : dibujarPagina(numeroPagina, W, H - arriba, dpr);
 
   lado = Math.max(18, Math.min(30, W / 17));
   const columnas = Math.round(W / lado);
@@ -58,8 +59,36 @@ function nuevaPagina() {
   rayos = [];
   fogonazo = null;
   trazos = [];
-  clearTimeout(relojSoltar);
   $('resultado').hidden = true;
+  botones();
+}
+
+// Ajusta la captura al ancho del juego, mostrando la parte de arriba.
+function recortar(img, ancho, alto) {
+  const c = document.createElement('canvas');
+  c.width = Math.round(ancho * dpr);
+  c.height = Math.round(alto * dpr);
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, c.width, c.height);
+  const escala = Math.max(c.width / img.naturalWidth, c.height / img.naturalHeight);
+  g.drawImage(img, (c.width - img.naturalWidth * escala) / 2, 0, img.naturalWidth * escala, img.naturalHeight * escala);
+  return c;
+}
+
+function botones() {
+  const vacio = demo || !trazos.length;
+  $('soltar').disabled = vacio;
+  $('deshacer').disabled = vacio;
+}
+
+// Sale de la portada y pasa a modo juego.
+function jugar() {
+  if (!demo) return;
+  demo = false;
+  document.body.classList.add('jugando');
+  nuevaPagina();
+  $('pista').textContent = 'Dibuja lo que quieras y toca ¡Soltar!';
 }
 
 function soltarCuadro(q, vx, vy) {
@@ -83,16 +112,17 @@ function soltarDibujo() {
   if (!trazos.length) return;
   const caja = limites(trazos);
   const tam = Math.max(caja.w, caja.h);
-  const escala = tam > W * 0.7 ? (W * 0.7) / tam : tam < 60 ? 60 / Math.max(tam, 20) : 1;
+  const escala = tam > W * 0.6 ? (W * 0.6) / tam : tam < 60 ? 60 / Math.max(tam, 20) : 1;
   const final = Math.max(tam * escala, 30);
   const x = Math.min(Math.max(caja.cx, final / 2), W - final / 2);
   const y = -final / 2;
-  const lineas = trazos.map((t) => t.map((p) => ({
+  const lineas = trazos.map((t) => Object.assign(t.map((p) => ({
     x: x + (p.x - caja.cx) * escala,
     y: y + (p.y - caja.cy) * escala,
-  })));
+  })), { color: t.color }));
   const original = trazos;
   trazos = [];
+  botones();
 
   const puntos = [];
   for (const linea of lineas) {
@@ -115,7 +145,7 @@ function soltarDibujo() {
 
   const proyectil = {
     cuerpo,
-    lineas: lineas.map((l) => l.map((p) => ({ x: p.x - centro.x, y: p.y - centro.y }))),
+    lineas: lineas.map((l) => Object.assign(l.map((p) => ({ x: p.x - centro.x, y: p.y - centro.y })), { color: l.color })),
     tam: final,
     edad: 0,
     impacto: false,
@@ -231,16 +261,17 @@ function explotar(centro, tam) {
 function pintarLineas(lineas) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  for (const [ancho, color] of [[GROSOR * 2 + 6, '#17120e'], [GROSOR * 2 - 2, '#ff3d1f']]) {
+  const trazar = (l, ancho, tono) => {
     ctx.lineWidth = ancho;
-    ctx.strokeStyle = color;
-    for (const l of lineas) {
-      ctx.beginPath();
-      ctx.moveTo(l[0].x, l[0].y);
-      for (const p of l) ctx.lineTo(p.x, p.y);
-      ctx.stroke();
-    }
-  }
+    ctx.strokeStyle = tono;
+    ctx.beginPath();
+    ctx.moveTo(l[0].x, l[0].y);
+    for (const p of l) ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+  };
+  // Primero todos los bordes, después los colores. El negro lleva borde blanco.
+  for (const l of lineas) trazar(l, GROSOR * 2 + 6, l.color === '#17120e' ? '#fff6e5' : '#17120e');
+  for (const l of lineas) trazar(l, GROSOR * 2 - 2, l.color || '#ff3d1f');
 }
 
 function pintar() {
@@ -288,7 +319,14 @@ function pintar() {
     ctx.fillRect(0, 0, W, H);
     ctx.globalAlpha = 1;
   }
-  if (trazos.length) pintarLineas(trazos);
+  if (trazos.length) {
+    // Mientras dibujas, la página se aclara como una hoja de papel.
+    if (!demo) {
+      ctx.fillStyle = '#fff6e5b3';
+      ctx.fillRect(0, 0, W, H);
+    }
+    pintarLineas(trazos);
+  }
 }
 
 let antes = performance.now();
@@ -322,16 +360,13 @@ function posicion(e) {
 }
 
 lienzo.addEventListener('pointerdown', (e) => {
-  if (demo) {
-    demo = false;
-    nuevaPagina();
-  }
+  jugar();
   trazando = true;
   lienzo.setPointerCapture(e.pointerId);
-  clearTimeout(relojSoltar);
   $('resultado').hidden = true;
-  trazos.push([posicion(e)]);
-  $('pista').textContent = 'Suelta el dedo y cae';
+  trazos.push(Object.assign([posicion(e)], { color }));
+  botones();
+  $('pista').textContent = 'Sigue dibujando… y toca ¡Soltar!';
 });
 
 lienzo.addEventListener('pointermove', (e) => {
@@ -339,19 +374,37 @@ lienzo.addEventListener('pointermove', (e) => {
 });
 
 function finTrazo() {
-  if (!trazando) return;
   trazando = false;
-  clearTimeout(relojSoltar);
-  relojSoltar = setTimeout(soltarDibujo, 900);
 }
 lienzo.addEventListener('pointerup', finTrazo);
 lienzo.addEventListener('pointercancel', finTrazo);
 
+$('soltar').addEventListener('click', soltarDibujo);
+$('deshacer').addEventListener('click', () => {
+  trazos.pop();
+  botones();
+});
+$('colores').addEventListener('click', (e) => {
+  const elegido = e.target.dataset.color;
+  if (!elegido) return;
+  color = elegido;
+  for (const b of $('colores').children) b.setAttribute('aria-pressed', b === e.target);
+  jugar();
+});
+window.addEventListener('pagina-propia', (e) => {
+  propia = e.detail.imagen;
+  jugar();
+  nuevaPagina();
+  $('pista').textContent = 'Esa es tu página. Dibuja con qué destruirla';
+  escenario.scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+
 $('seguir').addEventListener('click', () => { $('resultado').hidden = true; });
 $('nueva').addEventListener('click', () => {
   numeroPagina++;
+  propia = null;
   nuevaPagina();
-  $('pista').textContent = 'Dibuja con el dedo';
+  $('pista').textContent = 'Dibuja lo que quieras y toca ¡Soltar!';
 });
 
 // Portada: un gato se dibuja solo, cae y rompe la página.
