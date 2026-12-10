@@ -78,6 +78,7 @@ h1 em { font-style: normal; color: var(--fuego); display: inline-block; transfor
 #resultado[hidden] { display: none; }
 @keyframes subir { from { transform: translateY(120%); } }
 .cifra { font-family: 'Bungee', Impact, sans-serif; font-size: 3rem; line-height: 1; color: var(--fuego); }
+#poder:not(:empty) { display: inline-block; background: var(--sol); border-radius: 99px; padding: 2px 12px; margin: 4px 0; font-weight: 700; }
 #frase { font-weight: 700; }
 #comentario { margin: 4px 0 10px; font-size: .95rem; }
 .botones { display: flex; gap: 8px; }

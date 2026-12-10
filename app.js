@@ -3,6 +3,7 @@ import { juzgar } from './juez.js';
 import { guardar, iniciarMuro } from './db.js';
 import { silbido, golpe } from './sonido.js';
 import { decir } from './voz.js';
+import { PODERES } from './poderes.js';
 
 const { Engine, Bodies, Body, Composite } = Matter;
 const $ = (id) => document.getElementById(id);
@@ -21,6 +22,8 @@ let trazos = [];       // lo que se está dibujando
 let trazando = false;
 let relojSoltar = null;
 let proyectiles = [];  // dibujos que ya cobraron peso
+let rayos = [];
+let fogonazo = null;
 let demo = true;
 let turno = 0;         // cambia al reiniciar, para descartar respuestas viejas
 
@@ -52,6 +55,8 @@ function nuevaPagina() {
   Composite.add(engine.world, cuadros.map((q) => q.cuerpo));
   rotos = 0;
   proyectiles = [];
+  rayos = [];
+  fogonazo = null;
   trazos = [];
   clearTimeout(relojSoltar);
   $('resultado').hidden = true;
@@ -123,22 +128,43 @@ function soltarDibujo() {
     $('pista').textContent = '¡Ahí va!';
     const deEsteTurno = turno;
     const veredicto = juzgar(original);
-    setTimeout(() => terminar(veredicto, original, deEsteTurno), 2300);
+    setTimeout(() => terminar(veredicto, original, proyectil, deEsteTurno), 1900);
   }
 }
 
-async function terminar(veredicto, dibujo, deEsteTurno) {
+function usarPoder(poder, centro) {
+  const deEsteTurno = turno;
+  const tras = (ms, hacer) => setTimeout(() => deEsteTurno === turno && hacer(), ms);
+  poder.usar({
+    cuadros, W, H, arriba, centro,
+    soltar: soltarCuadro,
+    tras,
+    rayo: (puntos, color = '#ffd60a') => { rayos.push({ puntos, color, hasta: performance.now() + 380 }); temblar(); golpe(90); },
+    destello: (color) => { fogonazo = { color, desde: performance.now() }; temblar(); golpe(220); },
+  });
+}
+
+async function terminar(veredicto, dibujo, proyectil, deEsteTurno) {
   $('pista').textContent = 'La IA está mirando tu dibujo…';
-  const { objeto, grito, comentario } = await veredicto;
+  const { objeto, grito, comentario, poder } = await veredicto;
   if (deEsteTurno !== turno) return;
-  const porcentaje = Math.round((rotos / cuadros.length) * 100);
   gritar(grito);
   decir(grito);
+  const elegido = PODERES[poder];
+  if (elegido) {
+    $('pista').textContent = `Poder: ${elegido.nombre}`;
+    usarPoder(elegido, proyectil.golpeEn || { x: W / 2, y: (H + arriba) / 2 });
+    await new Promise((ok) => setTimeout(ok, 1700));
+    if (deEsteTurno !== turno) return;
+  }
+  const porcentaje = Math.round((rotos / cuadros.length) * 100);
   $('porcentaje').textContent = porcentaje;
   $('frase').textContent = objeto ? `La destruiste con ${objeto}` : 'de la página destruida';
   $('comentario').textContent = comentario || '';
+  $('poder').textContent = elegido ? elegido.nombre : '';
   $('seguir').hidden = porcentaje >= 95;
-  $('resultado').hidden = false;
+  // Si ya está dibujando de nuevo, no se le tapa la pantalla.
+  $('resultado').hidden = trazos.length > 0;
   $('pista').textContent = 'Dibuja otra cosa';
   guardar({ objeto: objeto || 'algo misterioso', porcentaje, dibujo });
 }
@@ -179,6 +205,7 @@ function romper() {
       if (!toca) continue;
       if (!p.impacto) {
         p.impacto = true;
+        p.golpeEn = { ...pos };
         explotar(pos, p.tam);
       }
       soltarCuadro(q, (Math.random() - 0.5) * 7, v.y * 0.4);
@@ -228,6 +255,14 @@ function pintar() {
     ctx.drawImage(imagen, q.sx * dpr, q.sy * dpr, q.w * dpr, q.h * dpr,
       -q.w / 2, -q.h / 2, q.w + 0.6, q.h + 0.6);
     ctx.restore();
+    if (q.tinte) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(q.cuerpo.angle);
+      ctx.fillStyle = q.tinte;
+      ctx.fillRect(-q.w / 2, -q.h / 2, q.w + 0.6, q.h + 0.6);
+      ctx.restore();
+    }
   }
   for (const p of proyectiles) {
     ctx.save();
@@ -235,6 +270,23 @@ function pintar() {
     ctx.rotate(p.cuerpo.angle);
     pintarLineas(p.lineas);
     ctx.restore();
+  }
+  const ahora = performance.now();
+  rayos = rayos.filter((r) => r.hasta > ahora);
+  for (const r of rayos) {
+    for (const [ancho, color] of [[16, r.color], [5, '#fff']]) {
+      ctx.lineWidth = ancho;
+      ctx.strokeStyle = color;
+      ctx.beginPath();
+      r.puntos.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+      ctx.stroke();
+    }
+  }
+  if (fogonazo && ahora - fogonazo.desde < 300) {
+    ctx.globalAlpha = 0.8 * (1 - (ahora - fogonazo.desde) / 300);
+    ctx.fillStyle = fogonazo.color;
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = 1;
   }
   if (trazos.length) pintarLineas(trazos);
 }
