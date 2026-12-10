@@ -1,7 +1,7 @@
 import { dibujarPagina } from './pagina.js';
 import { juzgar } from './juez.js';
 import { guardar, iniciarMuro } from './db.js';
-import { silbido, golpe, efecto } from './sonido.js';
+import { silbido, golpe, efecto, vida } from './sonido.js';
 import { decir, precargar } from './voz.js';
 import { PODERES } from './poderes.js';
 import { darVida, vivir } from './vida.js';
@@ -200,6 +200,7 @@ async function terminar(veredicto, dibujo, proyectil, deEsteTurno) {
     proyectiles = proyectiles.filter((p) => p !== proyectil);
     Composite.remove(engine.world, proyectil.cuerpo);
     const vivo = darVida(movimiento, proyectil);
+    vida(movimiento);
     vivos.push(vivo);
     $('pista').textContent = `${vivo.frase}…`;
     await new Promise((ok) => setTimeout(ok, 3100));
