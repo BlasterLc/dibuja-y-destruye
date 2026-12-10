@@ -71,7 +71,7 @@ Deno.serve(async (req) => {
         mobile: true,
         timeout: 30_000,
         waitFor: 1500,
-        formats: [{ type: "screenshot", fullPage: false }],
+        formats: [{ type: "screenshot", fullPage: false, viewport: { width: 390, height: 844 } }],
       }),
     });
     if (!r.ok) throw new Error(`firecrawl ${r.status} ${(await r.text()).slice(0, 300)}`);
