@@ -2,6 +2,7 @@ import { dibujarPagina } from './pagina.js';
 import { juzgar } from './juez.js';
 import { guardar, iniciarMuro } from './db.js';
 import { silbido, golpe } from './sonido.js';
+import { decir } from './voz.js';
 
 const { Engine, Bodies, Body, Composite } = Matter;
 const $ = (id) => document.getElementById(id);
@@ -132,6 +133,7 @@ async function terminar(veredicto, dibujo, deEsteTurno) {
   if (deEsteTurno !== turno) return;
   const porcentaje = Math.round((rotos / cuadros.length) * 100);
   gritar(grito);
+  decir(grito);
   $('porcentaje').textContent = porcentaje;
   $('frase').textContent = objeto ? `La destruiste con ${objeto}` : 'de la página destruida';
   $('comentario').textContent = comentario || '';
