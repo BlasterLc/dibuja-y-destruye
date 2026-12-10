@@ -1,8 +1,8 @@
 import { dibujarPagina } from './pagina.js';
 import { juzgar } from './juez.js';
 import { guardar, iniciarMuro } from './db.js';
-import { silbido, golpe } from './sonido.js';
-import { decir } from './voz.js';
+import { silbido, golpe, efecto } from './sonido.js';
+import { decir, precargar } from './voz.js';
 import { PODERES } from './poderes.js';
 
 const { Engine, Bodies, Body, Composite } = Matter;
@@ -158,7 +158,8 @@ function soltarDibujo() {
     $('pista').textContent = '¡Ahí va!';
     const deEsteTurno = turno;
     const veredicto = juzgar(original);
-    setTimeout(() => terminar(veredicto, original, proyectil, deEsteTurno), 1900);
+    veredicto.then((v) => precargar(v.grito));
+    setTimeout(() => terminar(veredicto, original, proyectil, deEsteTurno), 900);
   }
 }
 
@@ -183,6 +184,7 @@ async function terminar(veredicto, dibujo, proyectil, deEsteTurno) {
   const elegido = PODERES[poder];
   if (elegido) {
     $('pista').textContent = `Poder: ${elegido.nombre}`;
+    efecto(poder);
     usarPoder(elegido, proyectil.golpeEn || { x: W / 2, y: (H + arriba) / 2 });
     await new Promise((ok) => setTimeout(ok, 1700));
     if (deEsteTurno !== turno) return;
