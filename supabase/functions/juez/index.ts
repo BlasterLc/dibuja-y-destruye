@@ -11,6 +11,7 @@ Responde en español:
 - grito: la palabra principal del objeto en aumentativo, en MAYÚSCULAS, entre signos ¡!, máximo 14 caracteres. Tiene que reconocerse la palabra (casa -> "¡CASAZO!", gato -> "¡GATAZO!", pizza -> "¡PIZZAZO!", sol -> "¡SOLAZO!", pez -> "¡PEZAZO!").
 - comentario: una frase graciosa de máximo 12 palabras sobre cómo ese objeto destruyó la página.
 - poder: el ataque que mejor le queda al objeto. explosion (bombas, cohetes, volcanes), fuego (fuego, sol, dragones, comida caliente), hielo (nieve, helados, pingüinos), rayo (electricidad, nubes, aparatos, estrellas), ola (agua, peces, barcos), zarpazo (animales con garras o dientes, armas filosas), aplastar (cosas grandes o pesadas y todo lo demás).
+- movimiento: cómo se movería si cobrara vida. camina (personas, animales de tierra, vehículos), vuela (aves, aviones, cohetes, insectos, nubes), rebota (pelotas, cosas redondas), salta (todo lo demás).
 Si el dibujo es ofensivo o sexual, di que es "algo censurado".`;
 
 const responder = (cuerpo: unknown, status = 200) =>
@@ -41,9 +42,10 @@ Deno.serve(async (req) => {
                 objeto: { type: "STRING" },
                 grito: { type: "STRING" },
                 comentario: { type: "STRING" },
+                movimiento: { type: "STRING", enum: ["camina", "vuela", "rebota", "salta"] },
                 poder: { type: "STRING", enum: ["explosion", "fuego", "hielo", "rayo", "ola", "zarpazo", "aplastar"] },
               },
-              required: ["objeto", "grito", "comentario", "poder"],
+              required: ["objeto", "grito", "comentario", "poder", "movimiento"],
             },
           },
         }),
@@ -59,6 +61,7 @@ Deno.serve(async (req) => {
         grito: String(v.grito).slice(0, 18),
         comentario: String(v.comentario).slice(0, 120),
         poder: String(v.poder),
+        movimiento: String(v.movimiento),
       });
     } catch (e) {
       console.error(modelo, String(e));
