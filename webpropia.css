@@ -1,0 +1,23 @@
+#webpropia { width: min(100% - 20px, 720px); margin: 16px auto 0; }
+#webpropia label { display: block; font-family: 'Bungee', Impact, sans-serif; font-size: 1.1rem; margin-bottom: 8px; }
+#webpropia label em { font-style: normal; color: var(--fuego); }
+#webpropia .fila { display: flex; gap: 8px; }
+#webpropia input {
+  flex: 1; min-width: 0;
+  font: inherit; font-size: 16px; /* menos de 16px hace zoom en iPhone */
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 2px solid var(--papel);
+  background: transparent;
+  color: var(--papel);
+}
+#webpropia input:focus-visible { outline: 3px solid var(--sol); outline-offset: 1px; }
+#webpropia button { flex: none; padding: 10px 16px; border-color: var(--sol); background: var(--sol); color: var(--tinta); }
+#webpropia button:disabled { opacity: .5; cursor: wait; }
+#webpropia-estado { margin-top: 6px; min-height: 1.4em; font-size: .9rem; color: var(--sol); }
+#webpropia-estado.error { color: #ff8a75; }
+#webpropia.cargando #webpropia-estado { animation: webpropia-latido 1s ease-in-out infinite alternate; }
+@keyframes webpropia-latido { to { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) {
+  #webpropia.cargando #webpropia-estado { animation: none; }
+}
