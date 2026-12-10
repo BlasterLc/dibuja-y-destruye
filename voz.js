@@ -1,6 +1,6 @@
 // La voz que grita el nombre del dibujo (Edge Function "voz" con ElevenLabs).
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
-import { reproducir } from './sonido.js';
+import { vocear } from './sonido.js';
 
 const pedidos = new Map();
 
@@ -11,7 +11,7 @@ async function pedir(texto) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${SUPABASE_KEY}`, apikey: SUPABASE_KEY },
       body: JSON.stringify({ texto }),
-      signal: AbortSignal.timeout(7000),
+      signal: AbortSignal.timeout(9000),
     });
     if (r.ok) return await r.arrayBuffer();
   } catch (e) {
@@ -29,5 +29,5 @@ export function precargar(texto) {
 
 export async function decir(texto) {
   const bytes = await precargar(texto);
-  if (bytes) await reproducir(bytes.slice(0));
+  if (bytes) await vocear(bytes.slice(0));
 }

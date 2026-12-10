@@ -18,28 +18,53 @@ Deno.serve(async (req) => {
   // Corto a propósito: la función es pública y cada letra gasta créditos.
   if (typeof texto !== "string" || !texto.trim() || texto.length > 20) return responder({ error: "Texto inválido" }, 400);
 
-  // En mayúsculas la voz deletrea raro; se manda como una exclamación normal.
   const palabra = texto.replace(/[¡!¿?.]/g, "").trim().toLocaleLowerCase("es");
   if (!palabra) return responder({ error: "Texto inválido" }, 400);
-  const hablado = `¡${palabra[0].toLocaleUpperCase("es")}${palabra.slice(1)}!`;
+  const mayus = palabra[0].toLocaleUpperCase("es") + palabra.slice(1);
+  // Alarga la vocal como un locutor: "Gatazo" -> "Gataaaazo".
+  const estirada = mayus.replace(/a(z[oa])$/, "aaaa$1");
 
-  for (const voz of VOCES) {
-    try {
-      const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voz}?output_format=mp3_22050_32&optimize_streaming_latency=3`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "xi-api-key": clave },
-        signal: AbortSignal.timeout(5000),
-        body: JSON.stringify({
-          text: hablado,
-          model_id: "eleven_flash_v2_5",
-          language_code: "es",
-          voice_settings: { stability: 0.5, similarity_boost: 0.9, style: 0 },
-        }),
-      });
-      if (r.ok) return new Response(await r.arrayBuffer(), { headers: { ...CORS, "Content-Type": "audio/mpeg", "x-voz": voz } });
-      console.error(voz, r.status, (await r.text()).slice(0, 300));
-    } catch (e) {
-      console.error(voz, String(e));
+  // Primero v3, que sabe gritar; si falla o demora, el modelo rápido.
+  const intentos = [
+    {
+      espera: 6000,
+      cuerpo: {
+        text: `[excited] [shouting] ¡¡${estirada}!!`,
+        model_id: "eleven_v3",
+        language_code: "es",
+        voice_settings: { stability: 0 },
+      },
+    },
+    {
+      espera: 2500,
+      cuerpo: {
+        text: `¡¡${estirada}!!`,
+        model_id: "eleven_flash_v2_5",
+        language_code: "es",
+        voice_settings: { stability: 0.2, similarity_boost: 0.8, style: 0.7 },
+      },
+    },
+  ];
+
+  for (const { espera, cuerpo } of intentos) {
+    for (const voz of VOCES.slice(0, 2)) {
+      try {
+        const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voz}?output_format=mp3_44100_64`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "xi-api-key": clave },
+          signal: AbortSignal.timeout(espera),
+          body: JSON.stringify(cuerpo),
+        });
+        if (r.ok) {
+          return new Response(await r.arrayBuffer(), {
+            headers: { ...CORS, "Content-Type": "audio/mpeg", "x-voz": voz, "x-modelo": cuerpo.model_id },
+          });
+        }
+        console.error(cuerpo.model_id, voz, r.status, (await r.text()).slice(0, 300));
+      } catch (e) {
+        console.error(cuerpo.model_id, voz, String(e));
+        break; // si demoró, pasa al modelo siguiente
+      }
     }
   }
   return responder({ error: "La voz no respondió" }, 502);
