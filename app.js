@@ -1,6 +1,7 @@
 import { dibujarPagina } from './pagina.js';
 import { juzgar } from './juez.js';
 import { guardar, iniciarMuro } from './db.js';
+import { silbido, golpe } from './sonido.js';
 
 const { Engine, Bodies, Body, Composite } = Matter;
 const $ = (id) => document.getElementById(id);
@@ -116,6 +117,7 @@ function soltarDibujo() {
   proyectiles.push(proyectil);
 
   if (!demo) {
+    silbido();
     $('resultado').hidden = true;
     $('pista').textContent = '¡Ahí va!';
     const deEsteTurno = turno;
@@ -184,6 +186,7 @@ function romper() {
 
 // El golpe: mientras más grande el dibujo, más grande el cráter.
 function explotar(centro, tam) {
+  golpe(tam);
   const radio = 25 + tam * 0.5;
   for (const q of cuadros) {
     const dx = q.cuerpo.position.x - centro.x;
