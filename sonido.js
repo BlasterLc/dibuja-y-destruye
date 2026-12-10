@@ -77,3 +77,16 @@ export async function reproducir(bytes) {
   fuente.connect(salida);
   fuente.start();
 }
+
+// Un sonido por poder (generados con ElevenLabs). Se bajan al entrar para que suenen al instante.
+const efectos = {};
+for (const nombre of ['explosion', 'fuego', 'hielo', 'rayo', 'ola', 'zarpazo', 'aplastar']) {
+  efectos[nombre] = fetch(`./sonidos/${nombre}.mp3`)
+    .then((r) => (r.ok ? r.arrayBuffer() : null))
+    .catch(() => null);
+}
+
+export async function efecto(poder) {
+  const bytes = await efectos[poder];
+  if (bytes) await reproducir(bytes.slice(0));
+}

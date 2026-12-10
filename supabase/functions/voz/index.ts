@@ -18,25 +18,22 @@ Deno.serve(async (req) => {
   // Corto a propósito: la función es pública y cada letra gasta créditos.
   if (typeof texto !== "string" || !texto.trim() || texto.length > 20) return responder({ error: "Texto inválido" }, 400);
 
-  // En mayúsculas y con "z", la voz lee "PALAZO" como el "palazzo" italiano.
-  // En minúsculas y con "s" suena como se pronuncia en Latinoamérica.
-  const palabra = texto.replace(/[¡!¿?.]/g, "").trim().toLocaleLowerCase("es").replace(/z/g, "s");
+  // En mayúsculas la voz deletrea raro; se manda como una exclamación normal.
+  const palabra = texto.replace(/[¡!¿?.]/g, "").trim().toLocaleLowerCase("es");
   if (!palabra) return responder({ error: "Texto inválido" }, 400);
   const hablado = `¡${palabra[0].toLocaleUpperCase("es")}${palabra.slice(1)}!`;
 
   for (const voz of VOCES) {
     try {
-      const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voz}?output_format=mp3_44100_64`, {
+      const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voz}?output_format=mp3_22050_32&optimize_streaming_latency=3`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "xi-api-key": clave },
         signal: AbortSignal.timeout(5000),
         body: JSON.stringify({
           text: hablado,
-          // Contexto que no se oye; fija el idioma y el acento de una palabra suelta.
-          previous_text: "Oye, po, mira lo que acaba de caer del cielo. ¡No lo puedo creer!",
           model_id: "eleven_flash_v2_5",
           language_code: "es",
-          voice_settings: { stability: 0.45, similarity_boost: 0.6, style: 0.2 },
+          voice_settings: { stability: 0.5, similarity_boost: 0.9, style: 0 },
         }),
       });
       if (r.ok) return new Response(await r.arrayBuffer(), { headers: { ...CORS, "Content-Type": "audio/mpeg", "x-voz": voz } });
