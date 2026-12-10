@@ -68,3 +68,12 @@ export function golpe(tam = 120) {
     soplido('highpass', 2500 + Math.random() * 3500, cuando, 0.08 + Math.random() * 0.15, 0.03 + Math.random() * 0.06);
   }
 }
+
+// Reproduce un audio recibido (la voz) por la misma salida ya desbloqueada.
+export async function reproducir(bytes) {
+  if (ac?.state !== 'running') return;
+  const fuente = ac.createBufferSource();
+  fuente.buffer = await ac.decodeAudioData(bytes);
+  fuente.connect(salida);
+  fuente.start();
+}
