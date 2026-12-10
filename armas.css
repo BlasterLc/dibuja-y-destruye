@@ -1,0 +1,19 @@
+#armas { display: flex; gap: 5px; width: min(100% - 20px, 720px); margin: 7px auto 0; }
+#armas button {
+  height: 38px; min-width: 0; padding: 0; font-size: 1.3rem; line-height: 1;
+  background: #ffffff14; border: 2px solid #fff6e544;
+}
+#armas button[aria-pressed="true"] { background: var(--sol); border-color: var(--sol); }
+#armas button:active { transform: scale(.9); }
+body.jugando #escenario { height: calc(100svh - 225px); }
+
+#capa-armas { position: absolute; inset: 0; z-index: 2; overflow: hidden; touch-action: none; cursor: crosshair; user-select: none; }
+#capa-armas[hidden] { display: none; }
+#capa-armas span { position: absolute; left: 0; top: 0; line-height: 1; pointer-events: none; }
+#capa-armas i {
+  position: absolute; width: 120px; pointer-events: none;
+  background: linear-gradient(#7dff9acc, #7dff9a22);
+  clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%);
+}
+#grito { z-index: 3; }
+#resultado { z-index: 4; }

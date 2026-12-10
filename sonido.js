@@ -155,3 +155,26 @@ export async function vocear(bytes) {
   eco.connect(mezcla).connect(salida);
   fuente.start();
 }
+
+// Ruidos de las armas chistosas.
+export function arma(nombre) {
+  if (ac?.state !== 'running') return;
+  const t = ac.currentTime;
+  if (nombre === 'chancla') {
+    // ¡Plas! y un resorte.
+    soplido('bandpass', 1800, t, 1.6, 0.09);
+    soplido('lowpass', 500, t, 1, 0.15);
+    tono('square', 180, 620, t + 0.1, 0.18, 0.12);
+    tono('square', 620, 140, t + 0.22, 0.14, 0.2);
+  } else if (nombre === 'paloma') {
+    // Cu-cuuu, y el silbido de lo que cae.
+    tono('triangle', 620, 480, t, 0.4, 0.13);
+    tono('triangle', 560, 380, t + 0.18, 0.45, 0.28);
+    tono('sine', 1500, 350, t + 0.52, 0.18, 0.36);
+  } else if (nombre === 'plaf') {
+    soplido('lowpass', 700, t, 1.4, 0.25);
+    tono('sawtooth', 220, 45, t, 0.35, 0.28);
+  } else if (nombre === 'ovni') {
+    for (let i = 0; i < 12; i++) tono('sine', i % 2 ? 950 : 600, i % 2 ? 600 : 950, t + i * 0.11, 0.2, 0.13);
+  }
+}
