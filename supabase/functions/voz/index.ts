@@ -3,7 +3,8 @@ const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
-const VOCES = ["JBFqnCBsd6RMkjVDRZzb", "pNInz6obpgDQGcFmaJgB"];
+// Voces chilenas (Cristian y Catalina); la última es de respaldo.
+const VOCES = ["ClNifCEVq1smkl4M3aTk", "6Gr4AVmTax1pMJO0lHRK", "JBFqnCBsd6RMkjVDRZzb"];
 
 const responder = (cuerpo: unknown, status = 200) =>
   new Response(JSON.stringify(cuerpo), { status, headers: { ...CORS, "Content-Type": "application/json" } });
@@ -38,7 +39,7 @@ Deno.serve(async (req) => {
           voice_settings: { stability: 0.45, similarity_boost: 0.6, style: 0.2 },
         }),
       });
-      if (r.ok) return new Response(await r.arrayBuffer(), { headers: { ...CORS, "Content-Type": "audio/mpeg" } });
+      if (r.ok) return new Response(await r.arrayBuffer(), { headers: { ...CORS, "Content-Type": "audio/mpeg", "x-voz": voz } });
       console.error(voz, r.status, (await r.text()).slice(0, 300));
     } catch (e) {
       console.error(voz, String(e));
