@@ -125,12 +125,14 @@ function soltarDibujo() {
 }
 
 async function terminar(veredicto, dibujo, deEsteTurno) {
-  const { objeto, grito } = await veredicto;
+  $('pista').textContent = 'La IA está mirando tu dibujo…';
+  const { objeto, grito, comentario } = await veredicto;
   if (deEsteTurno !== turno) return;
   const porcentaje = Math.round((rotos / cuadros.length) * 100);
   gritar(grito);
   $('porcentaje').textContent = porcentaje;
-  $('frase').textContent = objeto ? `La destruiste con: ${objeto}` : 'de la página destruida';
+  $('frase').textContent = objeto ? `La destruiste con ${objeto}` : 'de la página destruida';
+  $('comentario').textContent = comentario || '';
   $('seguir').hidden = porcentaje >= 95;
   $('resultado').hidden = false;
   $('pista').textContent = 'Dibuja otra cosa';
