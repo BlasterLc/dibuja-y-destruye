@@ -29,6 +29,35 @@ function limpiar(texto: unknown): string | null {
   }
 }
 
+const NO_EXISTE = "Esa página no existe. Ya venía destruida.";
+const BLOQUEADA = "Esa página tiene guardia en la puerta y no nos dejó entrar. Prueba con otra.";
+const ROTA = "Esa página ya está rota sola. No tiene gracia, prueba con otra.";
+
+// true / false según el DNS; si el DNS no contesta, se da por buena.
+async function existe(host: string): Promise<boolean> {
+  try {
+    const r = await fetch(`https://dns.google/resolve?name=${encodeURIComponent(host)}&type=A`, {
+      signal: AbortSignal.timeout(4000),
+    });
+    const d = await r.json();
+    return d.Status !== 3 && !(d.Status === 0 && !d.Answer);
+  } catch {
+    return true;
+  }
+}
+
+// Algunas portadas salen casi vacías o tapadas; se fotografía una con más cosas que romper.
+function mejorVictima(u: URL): string {
+  const host = u.hostname.replace(/^(www|m)\./, "");
+  if (u.pathname === "/" && !u.search) {
+    if (host === "youtube.com") return "https://m.youtube.com/results?search_query=gatos";
+    if (host === "wikipedia.org") return "https://es.wikipedia.org/?useformat=mobile";
+  }
+  // Wikipedia le sirve la vista de escritorio al fotógrafo si no se le pide la móvil.
+  if (host.endsWith(".wikipedia.org")) u.searchParams.set("useformat", "mobile");
+  return u.href;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return responder({ error: "Usa POST" }, 405);
@@ -36,6 +65,14 @@ Deno.serve(async (req) => {
   const cuerpo = await req.json().catch(() => null);
   const url = limpiar(cuerpo?.url);
   if (!url) return responder({ error: "Esa dirección no sirve. Prueba algo como wikipedia.org" }, 400);
+
+  // Se revisa antes de gastar cupo. Hay dominios que solo funcionan con www.
+  const destino = new URL(url);
+  if (!(await existe(destino.hostname))) {
+    const conWww = `www.${destino.hostname}`;
+    if (destino.hostname.startsWith("www.") || !(await existe(conWww))) return responder({ error: NO_EXISTE }, 422);
+    destino.hostname = conWww;
+  }
 
   const clave = Deno.env.get("FIRECRAWL_API_KEY");
   if (!clave) return responder({ error: "Las fotos todavía no están activadas" }, 503);
@@ -65,17 +102,28 @@ Deno.serve(async (req) => {
     const r = await fetch("https://api.firecrawl.dev/v2/scrape", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${clave}` },
-      signal: AbortSignal.timeout(35_000),
+      signal: AbortSignal.timeout(45_000),
       body: JSON.stringify({
-        url,
+        url: mejorVictima(destino),
         mobile: true,
-        timeout: 30_000,
-        waitFor: 1500,
-        formats: [{ type: "screenshot", fullPage: false, viewport: { width: 390, height: 844 } }],
+        timeout: 40_000,
+        waitFor: 3000,
+        location: { country: "CL", languages: ["es-CL"] },
+        // Casi la proporción del lienzo del juego; angosto para que todo se vea grande.
+        formats: [{ type: "screenshot", fullPage: false, viewport: { width: 360, height: 420 } }],
       }),
     });
     if (!r.ok) throw new Error(`firecrawl ${r.status} ${(await r.text()).slice(0, 300)}`);
-    const foto = (await r.json()).data?.screenshot;
+    const datos = (await r.json()).data;
+    // Una pantalla de error nunca sirve de víctima.
+    const codigo = Number(datos?.metadata?.statusCode) || 200;
+    const titulo = String(datos?.metadata?.title ?? "");
+    if (codigo === 404 || codigo === 410) return responder({ error: NO_EXISTE }, 422);
+    if ([401, 403, 429].includes(codigo) || /just a moment|access denied|attention required|are you a robot|captcha|un momento…/i.test(titulo)) {
+      return responder({ error: BLOQUEADA }, 422);
+    }
+    if (codigo >= 400) return responder({ error: ROTA }, 422);
+    const foto = datos?.screenshot;
     if (typeof foto !== "string") throw new Error("firecrawl sin screenshot");
 
     // Se devuelve la imagen misma, para que el juego no dependa de otro dominio.
@@ -89,6 +137,6 @@ Deno.serve(async (req) => {
     return responder({ imagen: `data:${tipo};base64,${btoa(binario)}`, url });
   } catch (e) {
     console.error(url, String(e));
-    return responder({ error: "No pude sacarle foto a esa web. Prueba con otra" }, 502);
+    return responder({ error: "Esa página no se dejó fotografiar. Prueba con otra." }, 502);
   }
 });

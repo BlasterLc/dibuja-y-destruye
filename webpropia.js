@@ -58,13 +58,13 @@ form.addEventListener('submit', async (e) => {
   campo.blur();
   boton.disabled = true;
   form.classList.add('cargando');
-  decirEstado('Sacándole una foto a tu víctima… (unos 10 segundos)');
+  decirEstado('Sacándole una foto a tu víctima… (unos 15 segundos)');
   try {
     const r = await fetch(`${SUPABASE_URL}/functions/v1/captura`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${SUPABASE_KEY}`, apikey: SUPABASE_KEY },
       body: JSON.stringify({ url }),
-      signal: AbortSignal.timeout(50000),
+      signal: AbortSignal.timeout(65000),
     });
     const datos = await r.json().catch(() => ({}));
     if (!r.ok || !datos.imagen) throw new Error(datos.error || 'No pude sacar la foto. Prueba otra vez');
