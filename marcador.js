@@ -63,6 +63,7 @@ const sb = await cliente;
 async function cargar() {
   const { data, error } = await sb.from('destrucciones')
     .select('id, apodo, objeto, porcentaje, dibujo')
+    .not('objeto', 'ilike', '%censurad%')
     .order('porcentaje', { ascending: false })
     .order('creada', { ascending: true })
     .limit(5);

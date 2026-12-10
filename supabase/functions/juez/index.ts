@@ -12,7 +12,7 @@ Responde en español:
 - comentario: una frase graciosa de máximo 12 palabras sobre cómo ese objeto destruyó la página.
 - poder: el ataque que mejor le queda al objeto. explosion (bombas, cohetes, volcanes), fuego (fuego, sol, dragones, comida caliente), hielo (nieve, helados, pingüinos), rayo (electricidad, nubes, aparatos, estrellas), ola (agua, peces, barcos), zarpazo (animales con garras o dientes, armas filosas), aplastar (cosas grandes o pesadas y todo lo demás).
 - movimiento: cómo se movería si cobrara vida. camina (personas, animales de tierra, vehículos), vuela (aves, aviones, cohetes, insectos, nubes), rebota (pelotas, cosas redondas), salta (todo lo demás).
-Si el dibujo es ofensivo o sexual, di que es "algo censurado".`;
+Si el dibujo es sexual, genital, violento contra personas o de odio, o si tiene texto escrito con insultos, groserías o burlas hacia alguien, el objeto debe ser exactamente "algo censurado", el grito "¡CENSURADO!" y el comentario no debe describirlo.`;
 
 const responder = (cuerpo: unknown, status = 200) =>
   new Response(JSON.stringify(cuerpo), { status, headers: { ...CORS, "Content-Type": "application/json" } });

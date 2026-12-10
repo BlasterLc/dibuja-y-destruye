@@ -46,8 +46,11 @@ function miniatura(dibujo) {
   return c;
 }
 
+// Lo que la IA marca como ofensivo no se publica.
+const censurado = (objeto) => /censurad/i.test(objeto);
+
 function agregar(fila, alFinal = false) {
-  if (vistas.has(fila.id)) return;
+  if (vistas.has(fila.id) || censurado(fila.objeto)) return;
   vistas.add(fila.id);
   const lista = document.getElementById('ultimas');
   lista.querySelector('.vacio')?.remove();
@@ -62,6 +65,7 @@ function agregar(fila, alFinal = false) {
 }
 
 export async function guardar({ objeto, porcentaje, dibujo }) {
+  if (censurado(objeto)) return;
   const sb = await cliente;
   if (!sb) return;
   const { error } = await sb.from('destrucciones').insert({
@@ -81,7 +85,7 @@ export async function iniciarMuro() {
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'destrucciones' }, (c) => agregar(c.new))
     .subscribe();
   const { data, error } = await sb.from('destrucciones')
-    .select('*').order('creada', { ascending: false }).limit(12);
+    .select('*').not('objeto', 'ilike', '%censurad%').order('creada', { ascending: false }).limit(12);
   if (error) console.warn('No se pudo leer el muro:', error.message);
   data?.forEach((fila) => agregar(fila, true));
 }
