@@ -265,8 +265,8 @@ async function terminar(veredicto, dibujo, proyectil, deEsteTurno) {
   $('pista').textContent = 'Dibuja otra cosa';
   // Al muro y al ranking va el daño de este dibujo, no el acumulado.
   const dano = Math.round(((rotos - proyectil.rotosAntes) / cuadros.length) * 100);
-  // Las cosas prehechas no compiten en el ranking.
-  if (!esListo) guardar({ objeto: objeto || 'algo misterioso', porcentaje: dano, dibujo });
+  // Las cosas prehechas no compiten, y lo que la IA no pudo revisar no se publica.
+  if (!esListo && objeto) guardar({ objeto, porcentaje: dano, dibujo });
 }
 
 function gritar(texto) {
