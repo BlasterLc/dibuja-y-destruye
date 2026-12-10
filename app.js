@@ -5,6 +5,7 @@ import { silbido, golpe, efecto } from './sonido.js';
 import { decir, precargar } from './voz.js';
 import { PODERES } from './poderes.js';
 import { darVida, vivir } from './vida.js';
+import { COSAS, trazosDe } from './cosas.js';
 
 const { Engine, Bodies, Body, Composite } = Matter;
 const $ = (id) => document.getElementById(id);
@@ -111,7 +112,8 @@ function limites(lista) {
 }
 
 // Convierte los trazos en un cuerpo físico hecho de círculos.
-function soltarDibujo() {
+// `listo` es la reacción ya preparada de una cosa prehecha; sin ella, opina la IA.
+function soltarDibujo(listo) {
   if (!trazos.length) return;
   const caja = limites(trazos);
   const tam = Math.max(caja.w, caja.h);
@@ -161,7 +163,7 @@ function soltarDibujo() {
     $('resultado').hidden = true;
     $('pista').textContent = '¡Ahí va!';
     const deEsteTurno = turno;
-    const veredicto = juzgar(original);
+    const veredicto = listo ? Promise.resolve(listo) : juzgar(original);
     veredicto.then((v) => precargar(v.grito));
     setTimeout(() => terminar(veredicto, original, proyectil, deEsteTurno), 900);
   }
@@ -181,7 +183,7 @@ function usarPoder(poder, centro) {
 
 async function terminar(veredicto, dibujo, proyectil, deEsteTurno) {
   $('pista').textContent = 'La IA está mirando tu dibujo…';
-  const { objeto, grito, comentario, poder, movimiento } = await veredicto;
+  const { objeto, grito, comentario, poder, movimiento, icono: esListo } = await veredicto;
   if (deEsteTurno !== turno) return;
   gritar(grito);
   decir(grito);
@@ -214,7 +216,8 @@ async function terminar(veredicto, dibujo, proyectil, deEsteTurno) {
   $('pista').textContent = 'Dibuja otra cosa';
   // Al muro y al ranking va el daño de este dibujo, no el acumulado.
   const dano = Math.round(((rotos - proyectil.rotosAntes) / cuadros.length) * 100);
-  guardar({ objeto: objeto || 'algo misterioso', porcentaje: dano, dibujo });
+  // Las cosas prehechas no compiten en el ranking.
+  if (!esListo) guardar({ objeto: objeto || 'algo misterioso', porcentaje: dano, dibujo });
 }
 
 function gritar(texto) {
@@ -407,7 +410,20 @@ function finTrazo() {
 lienzo.addEventListener('pointerup', finTrazo);
 lienzo.addEventListener('pointercancel', finTrazo);
 
-$('soltar').addEventListener('click', soltarDibujo);
+$('soltar').addEventListener('click', () => soltarDibujo());
+for (const cosa of COSAS) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = cosa.icono;
+  b.setAttribute('aria-label', `Lanzar ${cosa.objeto}`);
+  b.addEventListener('click', () => {
+    jugar();
+    trazos = trazosDe(cosa, W * (0.3 + Math.random() * 0.4), H * 0.35, W * 0.22);
+    soltarDibujo(cosa);
+    escenario.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+  $('cosas').append(b);
+}
 $('deshacer').addEventListener('click', () => {
   trazos.pop();
   botones();
