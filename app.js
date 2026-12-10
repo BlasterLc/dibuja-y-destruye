@@ -155,7 +155,11 @@ function temblar() {
 function romper() {
   for (const p of proyectiles) {
     p.edad += PASO;
-    if (p.edad > 3000) continue;
+    if (p.edad > 1700) {
+      // Deja de chocar y se va al vacío, para que se vea el hoyo.
+      for (const parte of p.cuerpo.parts) parte.collisionFilter.mask = 0;
+      continue;
+    }
     const partes = p.cuerpo.parts.length > 1 ? p.cuerpo.parts.slice(1) : p.cuerpo.parts;
     const v = p.cuerpo.velocity;
     for (const q of cuadros) {
