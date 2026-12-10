@@ -109,8 +109,8 @@ Deno.serve(async (req) => {
         timeout: 40_000,
         waitFor: 3000,
         location: { country: "CL", languages: ["es-CL"] },
-        // Casi la proporción del lienzo del juego; angosto para que todo se vea grande.
-        formats: [{ type: "screenshot", fullPage: false, viewport: { width: 360, height: 420 } }],
+        // Alto de tres pantallas de 360x420: el juego la corta en partes. Angosto para que todo se vea grande.
+        formats: [{ type: "screenshot", fullPage: false, viewport: { width: 360, height: 1260 } }],
       }),
     });
     if (!r.ok) throw new Error(`firecrawl ${r.status} ${(await r.text()).slice(0, 300)}`);
