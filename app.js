@@ -1,0 +1,358 @@
+import { dibujarPagina } from './pagina.js';
+import { juzgar } from './juez.js';
+import { guardar, iniciarMuro } from './db.js';
+
+const { Engine, Bodies, Body, Composite } = Matter;
+const $ = (id) => document.getElementById(id);
+const escenario = $('escenario');
+const lienzo = $('lienzo');
+const ctx = lienzo.getContext('2d');
+const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+const GROSOR = 9;
+const PASO = 1000 / 60;
+
+let W, H, arriba, lado;
+let engine, imagen, cuadros = [], rotos = 0;
+let numeroPagina = 0;
+let trazos = [];       // lo que se está dibujando
+let trazando = false;
+let relojSoltar = null;
+let proyectiles = [];  // dibujos que ya cobraron peso
+let demo = true;
+let turno = 0;         // cambia al reiniciar, para descartar respuestas viejas
+
+function nuevaPagina() {
+  turno++;
+  W = lienzo.clientWidth;
+  H = lienzo.clientHeight;
+  lienzo.width = W * dpr;
+  lienzo.height = H * dpr;
+  arriba = Math.round(H * 0.24);
+  engine = Engine.create();
+  engine.gravity.y = 1.4;
+  imagen = dibujarPagina(numeroPagina, W, H - arriba, dpr);
+
+  lado = Math.max(18, Math.min(30, W / 17));
+  const columnas = Math.round(W / lado);
+  const filas = Math.round((H - arriba) / lado);
+  const cw = W / columnas;
+  const ch = (H - arriba) / filas;
+  cuadros = [];
+  for (let f = 0; f < filas; f++) {
+    for (let c = 0; c < columnas; c++) {
+      const cuerpo = Bodies.rectangle((c + 0.5) * cw, arriba + (f + 0.5) * ch, cw, ch, { friction: 0.3 });
+      // Se crea dinámico y luego se fija, para que recupere su masa al soltarlo.
+      Body.setStatic(cuerpo, true);
+      cuadros.push({ cuerpo, sx: c * cw, sy: f * ch, w: cw, h: ch, suelto: false, fuera: false });
+    }
+  }
+  Composite.add(engine.world, cuadros.map((q) => q.cuerpo));
+  rotos = 0;
+  proyectiles = [];
+  trazos = [];
+  clearTimeout(relojSoltar);
+  $('resultado').hidden = true;
+}
+
+function soltarCuadro(q, vx, vy) {
+  if (q.suelto) return;
+  q.suelto = true;
+  rotos++;
+  Body.setStatic(q.cuerpo, false);
+  Body.setVelocity(q.cuerpo, { x: vx, y: vy });
+  Body.setAngularVelocity(q.cuerpo, (Math.random() - 0.5) * 0.5);
+}
+
+function limites(lista) {
+  const xs = lista.flat().map((p) => p.x);
+  const ys = lista.flat().map((p) => p.y);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  return { x0, y0, w: x1 - x0, h: y1 - y0, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 };
+}
+
+// Convierte los trazos en un cuerpo físico hecho de círculos.
+function soltarDibujo() {
+  if (!trazos.length) return;
+  const caja = limites(trazos);
+  const tam = Math.max(caja.w, caja.h);
+  const escala = tam > W * 0.7 ? (W * 0.7) / tam : tam < 60 ? 60 / Math.max(tam, 20) : 1;
+  const final = Math.max(tam * escala, 30);
+  const x = Math.min(Math.max(caja.cx, final / 2), W - final / 2);
+  const y = -final / 2;
+  const lineas = trazos.map((t) => t.map((p) => ({
+    x: x + (p.x - caja.cx) * escala,
+    y: y + (p.y - caja.cy) * escala,
+  })));
+  const original = trazos;
+  trazos = [];
+
+  const puntos = [];
+  for (const linea of lineas) {
+    let ultimo = null;
+    for (const p of linea) {
+      if (!ultimo || Math.hypot(p.x - ultimo.x, p.y - ultimo.y) > 11) {
+        puntos.push(p);
+        ultimo = p;
+      }
+    }
+  }
+  const salto = Math.max(1, Math.ceil(puntos.length / 70));
+  const partes = puntos.filter((_, i) => i % salto === 0)
+    .map((p) => Bodies.circle(p.x, p.y, GROSOR, { density: 0.03 }));
+  const cuerpo = partes.length > 1 ? Body.create({ parts: partes, frictionAir: 0.005 }) : partes[0];
+  const centro = { ...cuerpo.position };
+  Body.setVelocity(cuerpo, { x: 0, y: 11 });
+  Body.setAngularVelocity(cuerpo, (Math.random() - 0.5) * 0.06);
+  Composite.add(engine.world, cuerpo);
+
+  const proyectil = {
+    cuerpo,
+    lineas: lineas.map((l) => l.map((p) => ({ x: p.x - centro.x, y: p.y - centro.y }))),
+    tam: final,
+    edad: 0,
+    impacto: false,
+  };
+  proyectiles.push(proyectil);
+
+  if (!demo) {
+    $('resultado').hidden = true;
+    $('pista').textContent = '¡Ahí va!';
+    const deEsteTurno = turno;
+    const veredicto = juzgar(original);
+    setTimeout(() => terminar(veredicto, original, deEsteTurno), 2300);
+  }
+}
+
+async function terminar(veredicto, dibujo, deEsteTurno) {
+  const { objeto, grito } = await veredicto;
+  if (deEsteTurno !== turno) return;
+  const porcentaje = Math.round((rotos / cuadros.length) * 100);
+  gritar(grito);
+  $('porcentaje').textContent = porcentaje;
+  $('frase').textContent = objeto ? `La destruiste con: ${objeto}` : 'de la página destruida';
+  $('seguir').hidden = porcentaje >= 95;
+  $('resultado').hidden = false;
+  $('pista').textContent = 'Dibuja otra cosa';
+  guardar({ objeto: objeto || 'algo misterioso', porcentaje, dibujo });
+}
+
+function gritar(texto) {
+  const g = $('grito');
+  g.textContent = texto;
+  g.classList.remove('activo');
+  void g.offsetWidth;
+  g.classList.add('activo');
+}
+
+function temblar() {
+  escenario.classList.remove('temblor');
+  void escenario.offsetWidth;
+  escenario.classList.add('temblor');
+  navigator.vibrate?.(120);
+}
+
+function romper() {
+  for (const p of proyectiles) {
+    p.edad += PASO;
+    if (p.edad > 3000) continue;
+    const partes = p.cuerpo.parts.length > 1 ? p.cuerpo.parts.slice(1) : p.cuerpo.parts;
+    const v = p.cuerpo.velocity;
+    for (const q of cuadros) {
+      if (q.suelto) continue;
+      const pos = q.cuerpo.position;
+      // Lo que queda dentro del dibujo también se rompe, para que no se atasque.
+      const dentro = p.impacto && Math.hypot(pos.x - p.cuerpo.position.x, pos.y - p.cuerpo.position.y - v.y * 2) < p.tam * 0.42;
+      const toca = dentro || partes.some((c) =>
+        Math.abs(c.position.x - pos.x) < q.w / 2 + GROSOR + 3 &&
+        Math.abs(c.position.y + v.y - pos.y) < q.h / 2 + GROSOR + 3);
+      if (!toca) continue;
+      if (!p.impacto) {
+        p.impacto = true;
+        explotar(pos, p.tam);
+      }
+      soltarCuadro(q, (Math.random() - 0.5) * 7, v.y * 0.4);
+    }
+  }
+}
+
+// El golpe: mientras más grande el dibujo, más grande el cráter.
+function explotar(centro, tam) {
+  const radio = 25 + tam * 0.5;
+  for (const q of cuadros) {
+    const dx = q.cuerpo.position.x - centro.x;
+    const dy = q.cuerpo.position.y - centro.y;
+    const d = Math.hypot(dx, dy) || 1;
+    if (d < radio * (0.75 + Math.random() * 0.5)) {
+      soltarCuadro(q, (dx / d) * 11 * Math.random() + dx / d, (dy / d) * 8 - 5 * Math.random());
+    }
+  }
+  temblar();
+}
+
+function pintarLineas(lineas) {
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (const [ancho, color] of [[GROSOR * 2 + 6, '#17120e'], [GROSOR * 2 - 2, '#ff3d1f']]) {
+    ctx.lineWidth = ancho;
+    ctx.strokeStyle = color;
+    for (const l of lineas) {
+      ctx.beginPath();
+      ctx.moveTo(l[0].x, l[0].y);
+      for (const p of l) ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+    }
+  }
+}
+
+function pintar() {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  for (const q of cuadros) {
+    if (q.fuera) continue;
+    const { x, y } = q.cuerpo.position;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(q.cuerpo.angle);
+    ctx.drawImage(imagen, q.sx * dpr, q.sy * dpr, q.w * dpr, q.h * dpr,
+      -q.w / 2, -q.h / 2, q.w + 0.6, q.h + 0.6);
+    ctx.restore();
+  }
+  for (const p of proyectiles) {
+    ctx.save();
+    ctx.translate(p.cuerpo.position.x, p.cuerpo.position.y);
+    ctx.rotate(p.cuerpo.angle);
+    pintarLineas(p.lineas);
+    ctx.restore();
+  }
+  if (trazos.length) pintarLineas(trazos);
+}
+
+let antes = performance.now();
+let acumulado = 0;
+function cuadro(ahora) {
+  acumulado += Math.min(ahora - antes, 100);
+  antes = ahora;
+  while (acumulado >= PASO) {
+    romper();
+    Engine.update(engine, PASO);
+    acumulado -= PASO;
+  }
+  for (const q of cuadros) {
+    if (q.suelto && !q.fuera && q.cuerpo.position.y > H + 60) {
+      q.fuera = true;
+      Composite.remove(engine.world, q.cuerpo);
+    }
+  }
+  proyectiles = proyectiles.filter((p) => {
+    if (p.cuerpo.position.y < H + p.tam) return true;
+    Composite.remove(engine.world, p.cuerpo);
+    return false;
+  });
+  pintar();
+  requestAnimationFrame(cuadro);
+}
+
+function posicion(e) {
+  const r = lienzo.getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+
+lienzo.addEventListener('pointerdown', (e) => {
+  if (demo) {
+    demo = false;
+    nuevaPagina();
+  }
+  trazando = true;
+  lienzo.setPointerCapture(e.pointerId);
+  clearTimeout(relojSoltar);
+  $('resultado').hidden = true;
+  trazos.push([posicion(e)]);
+  $('pista').textContent = 'Suelta el dedo y cae';
+});
+
+lienzo.addEventListener('pointermove', (e) => {
+  if (trazando) trazos.at(-1).push(posicion(e));
+});
+
+function finTrazo() {
+  if (!trazando) return;
+  trazando = false;
+  clearTimeout(relojSoltar);
+  relojSoltar = setTimeout(soltarDibujo, 900);
+}
+lienzo.addEventListener('pointerup', finTrazo);
+lienzo.addEventListener('pointercancel', finTrazo);
+
+$('seguir').addEventListener('click', () => { $('resultado').hidden = true; });
+$('nueva').addEventListener('click', () => {
+  numeroPagina++;
+  nuevaPagina();
+  $('pista').textContent = 'Dibuja con el dedo';
+});
+
+// Portada: un gato se dibuja solo, cae y rompe la página.
+function gato() {
+  const r = Math.min(W * 0.2, H * 0.14);
+  const cx = W / 2;
+  const cy = arriba * 0.5 + r * 0.7;
+  const p = (x, y) => ({ x: cx + x * r, y: cy + y * r });
+  const circulo = (x, y, rad) => Array.from({ length: 33 }, (_, i) => {
+    const a = (i / 32) * Math.PI * 2;
+    return p(x + Math.cos(a) * rad, y + Math.sin(a) * rad);
+  });
+  const recta = (...v) => v.slice(1).flatMap((b, i) =>
+    Array.from({ length: 8 }, (_, k) => p(v[i][0] + ((b[0] - v[i][0]) * k) / 7, v[i][1] + ((b[1] - v[i][1]) * k) / 7)));
+  return [
+    circulo(0, 0, 1),
+    recta([-0.85, -0.5], [-0.8, -1.35], [-0.3, -0.95]),
+    recta([0.3, -0.95], [0.8, -1.35], [0.85, -0.5]),
+    circulo(-0.35, -0.2, 0.1),
+    circulo(0.35, -0.2, 0.1),
+    recta([-0.35, 0.35], [0, 0.55], [0.35, 0.35]),
+    recta([-1.35, 0.05], [-0.55, 0.2]),
+    recta([0.55, 0.2], [1.35, 0.05]),
+  ];
+}
+
+async function portada() {
+  const deEsteTurno = turno;
+  const lineas = gato();
+  const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  const sigue = () => demo && turno === deEsteTurno;
+  for (const linea of lineas) {
+    if (!sigue()) return;
+    trazos.push([linea[0]]);
+    for (let i = 1; i < linea.length; i += 3) {
+      await pausa(16);
+      if (!sigue()) return;
+      trazos.at(-1).push(...linea.slice(i, i + 3));
+    }
+  }
+  await pausa(200);
+  if (!sigue()) return;
+  soltarDibujo();
+  await pausa(750);
+  if (!sigue()) return;
+  gritar('¡GATAZO!');
+  $('pista').textContent = 'Ahora tú: dibuja con el dedo';
+  await pausa(4000);
+  if (!sigue()) return;
+  nuevaPagina();
+  portada();
+}
+
+await Promise.race([document.fonts.ready, new Promise((ok) => setTimeout(ok, 800))]);
+nuevaPagina();
+requestAnimationFrame(cuadro);
+portada();
+iniciarMuro();
+
+let anchoPrevio = lienzo.clientWidth;
+window.addEventListener('resize', () => {
+  // En celular el alto cambia al hacer scroll; solo se rehace si cambia el ancho.
+  if (lienzo.clientWidth === anchoPrevio) return;
+  anchoPrevio = lienzo.clientWidth;
+  nuevaPagina();
+  if (demo) portada();
+});
