@@ -469,7 +469,7 @@ for (const cosa of COSAS) {
     jugar();
     trazos = trazosDe(cosa, W * (0.3 + Math.random() * 0.4), H * 0.35, W * 0.22);
     soltarDibujo(cosa);
-    escenario.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   });
   $('cosas').append(b);
 }
