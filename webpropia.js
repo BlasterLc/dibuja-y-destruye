@@ -50,6 +50,38 @@ function cargar(src) {
   });
 }
 
+// Una parte casi de un solo color no tiene gracia romperla.
+function vacia(lienzo) {
+  const chico = document.createElement('canvas');
+  chico.width = 36;
+  chico.height = 42;
+  const g = chico.getContext('2d', { willReadFrequently: true });
+  g.drawImage(lienzo, 0, 0, 36, 42);
+  const d = g.getImageData(0, 0, 36, 42).data;
+  const cuenta = new Map();
+  for (let i = 0; i < d.length; i += 4) {
+    const tono = ((d[i] >> 4) << 8) | ((d[i + 1] >> 4) << 4) | (d[i + 2] >> 4);
+    cuenta.set(tono, (cuenta.get(tono) || 0) + 1);
+  }
+  return Math.max(...cuenta.values()) > (d.length / 4) * 0.95;
+}
+
+// Corta la foto alta en pantallas (360x420) hacia abajo, saltando las vacías.
+async function cortar(foto) {
+  const alto = Math.round(foto.naturalWidth * 7 / 6);
+  const total = Math.max(1, Math.round(foto.naturalHeight / alto));
+  if (total === 1) return [foto];
+  const partes = [];
+  for (let i = 0; i < total; i++) {
+    const c = document.createElement('canvas');
+    c.width = foto.naturalWidth;
+    c.height = alto;
+    c.getContext('2d').drawImage(foto, 0, -i * alto);
+    if (i === 0 || !vacia(c)) partes.push(await cargar(c.toDataURL('image/jpeg', 0.9)));
+  }
+  return partes;
+}
+
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   const url = normalizar(campo.value);
@@ -68,9 +100,9 @@ form.addEventListener('submit', async (e) => {
     });
     const datos = await r.json().catch(() => ({}));
     if (!r.ok || !datos.imagen) throw new Error(datos.error || 'No pude sacar la foto. Prueba otra vez');
-    const imagen = await cargar(datos.imagen);
+    const imagenes = await cortar(await cargar(datos.imagen));
     decirEstado('¡Lista! A destruirla.');
-    window.dispatchEvent(new CustomEvent('pagina-propia', { detail: { imagen, url } }));
+    window.dispatchEvent(new CustomEvent('pagina-propia', { detail: { imagen: imagenes[0], imagenes, url } }));
   } catch (err) {
     // Los errores de red del navegador vienen en inglés; no se muestran.
     const propio = err.name === 'Error';
