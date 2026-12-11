@@ -135,9 +135,11 @@ window.juego = {
   },
   // `dibujo` viene como en la base: trazos de puntos [x, y] en una caja de 100x100.
   lanzar(dibujo, veredicto) {
-    const lado = W * 0.45;
+    // Chicos y en cualquier parte, para que se necesiten entre varios.
+    const lado = Math.max(W * 0.2, 70);
+    const izquierda = Math.random() * (W - lado);
     trazos = dibujo.filter((t) => Array.isArray(t) && t.length).map((t) => Object.assign(
-      t.map(([x, y]) => ({ x: W * 0.28 + (x / 100) * lado, y: H * 0.15 + (y / 100) * lado })),
+      t.map(([x, y]) => ({ x: izquierda + (x / 100) * lado, y: H * 0.1 + (y / 100) * lado })),
       { color: '#ff3d1f' },
     ));
     // `icono` marca que ya viene juzgado: no se vuelve a guardar.

@@ -2,7 +2,41 @@
 // y su dibujo cae aquí. Funciona con Supabase Realtime.
 import { cliente } from './db.js';
 
-if (new URLSearchParams(location.search).has('pantalla')) iniciar();
+const parametros = new URLSearchParams(location.search);
+if (parametros.has('pantalla')) iniciar();
+else if (parametros.has('unirse')) pedirNombre();
+
+// Quien llega por el QR pone su nombre antes de jugar.
+async function pedirNombre() {
+  const campo = document.getElementById('apodo');
+  const estilo = document.createElement('link');
+  estilo.rel = 'stylesheet';
+  estilo.href = new URL('pantalla.css', import.meta.url).href;
+  document.head.append(estilo);
+  const ventana = document.createElement('form');
+  ventana.id = 'unirse';
+  ventana.innerHTML = `
+    <label for="unirse-nombre">¿Cómo te llamas?</label>
+    <p>Tu dibujo va a caer en la pantalla grande con tu nombre.</p>
+    <input id="unirse-nombre" maxlength="20" placeholder="tu nombre" autocomplete="off" required>
+    <button type="submit">¡A destruir!</button>`;
+  document.body.append(ventana);
+  const nombre = ventana.querySelector('input');
+  nombre.value = localStorage.getItem('apodo') || '';
+  ventana.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const elegido = nombre.value.trim();
+    if (!elegido) return nombre.focus();
+    campo.value = elegido;
+    campo.dispatchEvent(new Event('input'));
+    nombre.blur();
+    ventana.remove();
+    while (!window.juego?.listo) await new Promise((ok) => setTimeout(ok, 100));
+    window.juego.empezar();
+    window.scrollTo(0, 0);
+    document.getElementById('pista').textContent = `${elegido}, dibuja y toca ¡Soltar!`;
+  });
+}
 
 async function iniciar() {
   const hoja = document.createElement('link');
@@ -20,6 +54,7 @@ async function iniciar() {
   panel.innerHTML = `
     <p class="llamado">Escanea y destruye</p>
     <p class="direccion"></p>
+    <div class="avance"><span>Entre todos: 0% destruida</span><div><i></i></div></div>
     <p class="cuenta"><strong>0</strong> ataques en vivo</p>
     <ol></ol>
     <a class="volver">← Volver al juego</a>`;
@@ -30,7 +65,7 @@ async function iniciar() {
   document.body.append(panel);
   import('https://esm.sh/qrcode@1.5.4').then(async (m) => {
     const QR = m.default || m;
-    qr.src = await QR.toDataURL(direccion, { width: 600, margin: 1 });
+    qr.src = await QR.toDataURL(`${direccion}?unirse`, { width: 600, margin: 1 });
     panel.querySelector('.llamado').after(qr);
   }).catch((e) => console.warn('Sin QR:', e.message));
 
@@ -41,29 +76,41 @@ async function iniciar() {
 
   const cola = [];
   let ocupado = false;
+  let cambiando = false;
+  setInterval(() => {
+    const p = window.juego.porcentaje();
+    panel.querySelector('.avance span').textContent = `Entre todos: ${p}% destruida`;
+    panel.querySelector('.avance i').style.width = `${p}%`;
+    if (p < 80 || cambiando) return;
+    cambiando = true;
+    pista.textContent = '¡La destruyeron entre todos! Viene otra…';
+    setTimeout(async () => {
+      await window.juego.otraPagina();
+      cambiando = false;
+    }, 3500);
+  }, 400);
   let total = 0;
-  const PODERES = ['explosion', 'fuego', 'hielo', 'rayo', 'ola', 'zarpazo', 'aplastar'];
   const MOVIMIENTOS = ['camina', 'vuela', 'rebota', 'salta'];
   const alAzar = (lista) => lista[Math.floor(Math.random() * lista.length)];
 
-  async function atender() {
-    if (ocupado || !cola.length) return;
+  function atender() {
+    if (ocupado || cambiando || !cola.length) return;
     ocupado = true;
-    if (window.juego.porcentaje() > 70) await window.juego.otraPagina();
     const fila = cola.shift();
     const apodo = String(fila.apodo);
     window.juego.lanzar(fila.dibujo, {
       objeto: `${fila.objeto}, de ${apodo}`,
       grito: `¡${apodo.toUpperCase().slice(0, 12)}!`,
       comentario: '',
-      poder: alAzar(PODERES),
+      // Sin poder especial: uno solo no debe arrasar con todo.
+      poder: '',
       movimiento: alAzar(MOVIMIENTOS),
     });
     pista.textContent = `${apodo} ataca con ${fila.objeto}`;
     setTimeout(() => {
       ocupado = false;
       atender();
-    }, 5500);
+    }, 1800);
   }
 
   function anotar(fila) {
@@ -74,6 +121,9 @@ async function iniciar() {
     lista.prepend(li);
     while (lista.children.length > 4) lista.lastElementChild.remove();
   }
+
+  // Por si algo quedó en la fila mientras cambiaba la página.
+  setInterval(atender, 1000);
 
   const sb = await cliente;
   if (!sb) return;
