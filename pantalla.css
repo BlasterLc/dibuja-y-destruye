@@ -2,7 +2,6 @@
 body.pantalla { overflow: hidden; }
 body.pantalla #armas,
 body.pantalla #cosas,
-body.pantalla #herramientas,
 body.pantalla #webpropia,
 body.pantalla #marcador,
 body.pantalla #muro,
@@ -14,9 +13,10 @@ body.pantalla h1 { font-size: clamp(1.4rem, 3vw, 2.8rem) !important; }
 body.pantalla #pista { font-size: clamp(1rem, 1.8vw, 1.6rem) !important; }
 body.pantalla #escenario {
   width: min(58vw, 620px) !important;
-  height: calc(100svh - 130px) !important;
+  height: calc(100svh - 185px) !important;
   margin: 0 0 0 calc((64vw - min(58vw, 620px)) / 2) !important;
 }
+body.pantalla #herramientas { width: min(58vw, 620px); margin: 8px 0 0 calc((64vw - min(58vw, 620px)) / 2); }
 
 #panel-qr {
   position: fixed; top: 0; right: 0; bottom: 0; width: 36vw;

@@ -83,6 +83,11 @@ async function iniciar() {
   const pista = document.getElementById('pista');
   pista.textContent = 'Dibuja en tu celular y cae aquí';
 
+  // Lo dibujado en esta misma pantalla ya cayó: que no caiga dos veces.
+  let propios = 0;
+  document.getElementById('soltar').addEventListener('click', () => propios++, true);
+  const miNombre = () => document.getElementById('apodo').value.trim().slice(0, 20) || 'anónimo';
+
   const cola = [];
   let ocupado = false;
   let cambiando = false;
@@ -140,6 +145,10 @@ async function iniciar() {
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'destrucciones' }, ({ new: fila }) => {
       if (!Array.isArray(fila.dibujo) || /censurad/i.test(fila.objeto)) return;
       anotar(fila);
+      if (propios && fila.apodo === miNombre()) {
+        propios--;
+        return;
+      }
       cola.push(fila);
       atender();
     })
