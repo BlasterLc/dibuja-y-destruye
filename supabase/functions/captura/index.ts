@@ -46,6 +46,23 @@ async function existe(host: string): Promise<boolean> {
   }
 }
 
+const PROHIBIDA = "Esa no la vamos a destruir aquí. Prueba con una para todo público.";
+
+// El DNS familiar de Cloudflare responde 0.0.0.0 para sitios de adultos y de malware.
+// Si no contesta, se deja pasar.
+async function apta(host: string): Promise<boolean> {
+  try {
+    const r = await fetch(`https://family.cloudflare-dns.com/dns-query?name=${encodeURIComponent(host)}&type=A`, {
+      headers: { accept: "application/dns-json" },
+      signal: AbortSignal.timeout(4000),
+    });
+    const d = await r.json();
+    return !d.Answer?.some((a: { data: string }) => a.data === "0.0.0.0");
+  } catch {
+    return true;
+  }
+}
+
 // Algunas portadas salen casi vacías o tapadas; se fotografía una con más cosas que romper.
 function mejorVictima(u: URL): string {
   const host = u.hostname.replace(/^(www|m)\./, "");
@@ -73,6 +90,8 @@ Deno.serve(async (req) => {
     if (destino.hostname.startsWith("www.") || !(await existe(conWww))) return responder({ error: NO_EXISTE }, 422);
     destino.hostname = conWww;
   }
+
+  if (!(await apta(destino.hostname))) return responder({ error: PROHIBIDA }, 422);
 
   const clave = Deno.env.get("FIRECRAWL_API_KEY");
   if (!clave) return responder({ error: "Las fotos todavía no están activadas" }, 503);
@@ -123,6 +142,9 @@ Deno.serve(async (req) => {
       return responder({ error: BLOQUEADA }, 422);
     }
     if (codigo >= 400) return responder({ error: ROTA }, 422);
+    // Por si la dirección redirige a un sitio que no corresponde (acortadores, por ejemplo).
+    const final = URL.canParse(datos?.metadata?.url) ? new URL(datos.metadata.url).hostname : "";
+    if (final && !(await apta(final))) return responder({ error: PROHIBIDA }, 422);
     const foto = datos?.screenshot;
     if (typeof foto !== "string") throw new Error("firecrawl sin screenshot");
 
