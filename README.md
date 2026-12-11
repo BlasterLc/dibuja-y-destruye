@@ -23,7 +23,7 @@ Sin registro y pensado para el celular. Construido en el **Supabase Builder Day 
 
 ## 📺 Pantalla grande, todos contra la misma página
 
-Abre [dibuja-y-destruye.vercel.app/?pantalla](https://dibuja-y-destruye.vercel.app/?pantalla) en un computador o proyector. La gente escanea el QR, dibuja en su celular y **su dibujo cae en la pantalla grande en vivo**, con su nombre.
+Abre [dibuja-y-destruye.vercel.app/?pantalla](https://dibuja-y-destruye.vercel.app/?pantalla) en un computador o proyector. La gente escanea el QR, pone su nombre, dibuja en su celular y **su dibujo cae en la pantalla grande en vivo**. Una barra muestra cuánto llevan destruido entre todos.
 
 ## Cómo usa Supabase
 
