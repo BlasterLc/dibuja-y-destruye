@@ -129,8 +129,8 @@ window.juego = {
   // Para la pantalla grande (pantalla.js).
   empezar: () => jugar(),
   async otraPagina() {
-    if (parte < partes.length - 1) parte++;
-    else if (!(await sortear())) partes = [];
+    // En la pantalla grande cada vez toca una web distinta.
+    if (!(await sortear())) partes = [];
     nuevaPagina();
   },
   // `dibujo` viene como en la base: trazos de puntos [x, y] en una caja de 100x100.
