@@ -28,3 +28,4 @@ body.pantalla #escenario {
 #panel-qr .direccion { font-weight: 700; font-size: clamp(.9rem, 1.4vw, 1.3rem); }
 #panel-qr .cuenta strong { font-family: 'Bungee', Impact, sans-serif; font-size: 2rem; color: var(--fuego); }
 #panel-qr ol { list-style: none; min-height: 7em; opacity: .85; }
+#panel-qr .volver { color: var(--papel); opacity: .7; font-size: .9rem; }

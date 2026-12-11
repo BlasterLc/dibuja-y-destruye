@@ -579,11 +579,9 @@ requestAnimationFrame(cuadro);
 portada();
 iniciarMuro();
 
-let anchoPrevio = lienzo.clientWidth;
-window.addEventListener('resize', () => {
-  // En celular el alto cambia al hacer scroll; solo se rehace si cambia el ancho.
-  if (lienzo.clientWidth === anchoPrevio) return;
-  anchoPrevio = lienzo.clientWidth;
+// Si el lienzo cambia de tamaño, se rehace; si no, se vería estirado y corrido.
+new ResizeObserver(() => {
+  if (Math.abs(lienzo.clientWidth - W) < 3 && Math.abs(lienzo.clientHeight - H) < 3) return;
   nuevaPagina();
   if (demo) portada();
-});
+}).observe(lienzo);

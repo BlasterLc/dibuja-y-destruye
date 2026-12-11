@@ -21,14 +21,14 @@ body.jugando #escenario { height: calc(100svh - 225px); }
 /* En pantallas anchas, armas a la izquierda y cosas para lanzar a la derecha. */
 @media (min-width: 960px) {
   #armas, #cosas {
-    position: fixed; top: 50%; z-index: 5; margin: 0; width: 92px;
+    position: fixed; top: calc(50% + 24px); z-index: 5; margin: 0; width: 92px;
     transform: translateY(-50%);
     display: flex; flex-direction: column; align-items: center; gap: 8px;
   }
   #armas { left: calc(50% - 360px - 108px); }
   #cosas { right: calc(50% - 360px - 108px); }
   #armas button, #cosas button {
-    flex: none; width: 64px; height: min(64px, 8.4svh); font-size: min(2rem, 4.6svh); border-radius: 16px;
+    flex: none; width: 64px; height: min(64px, 7.8svh); font-size: min(2rem, 4.4svh); border-radius: 16px;
     transition: transform .15s;
   }
   #armas button:hover, #cosas button:hover { transform: scale(1.14) rotate(-6deg); }

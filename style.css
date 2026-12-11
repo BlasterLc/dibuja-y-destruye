@@ -117,6 +117,21 @@ body.jugando #escenario { height: calc(100svh - 180px); }
 #cosas button:active { transform: scale(.9); }
 
 #muro { width: min(100% - 20px, 720px); margin: 20px auto 40px; }
+
+/* Solo en computador: en el celular no hay qué proyectar. */
+#ir-pantalla { display: none; }
+@media (min-width: 960px) {
+  #ir-pantalla {
+    display: block; position: absolute; top: 14px; right: 16px; z-index: 6;
+    padding: 9px 14px; border: 2px solid var(--sol); border-radius: 10px;
+    color: var(--sol); font-weight: 700; font-size: .9rem; text-decoration: none;
+  }
+  #ir-pantalla:hover { background: var(--sol); color: var(--tinta); }
+}
+@media (min-width: 960px) and (max-width: 1500px) {
+  #ir-pantalla { top: auto; bottom: 14px; position: fixed; }
+}
+body.pantalla #ir-pantalla { display: none; }
 .firma { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .firma input {
   flex: 1; min-width: 140px;

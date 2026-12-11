@@ -21,7 +21,9 @@ async function iniciar() {
     <p class="llamado">Escanea y destruye</p>
     <p class="direccion"></p>
     <p class="cuenta"><strong>0</strong> ataques en vivo</p>
-    <ol></ol>`;
+    <ol></ol>
+    <a class="volver">← Volver al juego</a>`;
+  panel.querySelector('.volver').href = location.pathname;
   panel.querySelector('.direccion').textContent = direccion.replace(/^https?:\/\/|\/$/g, '');
   const qr = new Image();
   qr.alt = 'Código QR del juego';
