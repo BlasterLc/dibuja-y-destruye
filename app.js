@@ -126,6 +126,23 @@ window.juego = {
     usarPoder({ usar }, centro);
   },
   porcentaje: () => Math.round((rotos / cuadros.length) * 100),
+  // Para la pantalla grande (pantalla.js).
+  empezar: () => jugar(),
+  async otraPagina() {
+    if (parte < partes.length - 1) parte++;
+    else if (!(await sortear())) partes = [];
+    nuevaPagina();
+  },
+  // `dibujo` viene como en la base: trazos de puntos [x, y] en una caja de 100x100.
+  lanzar(dibujo, veredicto) {
+    const lado = W * 0.45;
+    trazos = dibujo.filter((t) => Array.isArray(t) && t.length).map((t) => Object.assign(
+      t.map(([x, y]) => ({ x: W * 0.28 + (x / 100) * lado, y: H * 0.15 + (y / 100) * lado })),
+      { color: '#ff3d1f' },
+    ));
+    // `icono` marca que ya viene juzgado: no se vuelve a guardar.
+    soltarDibujo({ ...veredicto, icono: true });
+  },
 };
 
 function botones() {
@@ -557,6 +574,7 @@ async function portada() {
 
 await Promise.race([Promise.all([document.fonts.ready, cargarConocidas()]), new Promise((ok) => setTimeout(ok, 1500))]);
 nuevaPagina();
+window.juego.listo = true;
 requestAnimationFrame(cuadro);
 portada();
 iniciarMuro();

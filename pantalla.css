@@ -1,0 +1,30 @@
+/* Modo pantalla grande: solo el escenario y el QR. */
+body.pantalla { overflow: hidden; }
+body.pantalla #armas,
+body.pantalla #cosas,
+body.pantalla #herramientas,
+body.pantalla #webpropia,
+body.pantalla #marcador,
+body.pantalla #muro,
+body.pantalla #resultado,
+body.pantalla #capa-armas { display: none !important; }
+
+body.pantalla header { margin-right: 36vw; }
+body.pantalla h1 { font-size: clamp(1.4rem, 3vw, 2.8rem) !important; }
+body.pantalla #pista { font-size: clamp(1rem, 1.8vw, 1.6rem) !important; }
+body.pantalla #escenario {
+  width: min(58vw, 620px) !important;
+  height: calc(100svh - 130px) !important;
+  margin: 0 0 0 calc((64vw - min(58vw, 620px)) / 2) !important;
+}
+
+#panel-qr {
+  position: fixed; top: 0; right: 0; bottom: 0; width: 36vw;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1.8vh; padding: 2vh 2vw; text-align: center;
+}
+#panel-qr .llamado { font-family: 'Bungee', Impact, sans-serif; font-size: clamp(1.4rem, 2.8vw, 2.6rem); color: var(--sol); line-height: 1.05; }
+#panel-qr img { width: min(26vw, 46vh); aspect-ratio: 1; background: #fff; border-radius: 16px; padding: 8px; }
+#panel-qr .direccion { font-weight: 700; font-size: clamp(.9rem, 1.4vw, 1.3rem); }
+#panel-qr .cuenta strong { font-family: 'Bungee', Impact, sans-serif; font-size: 2rem; color: var(--fuego); }
+#panel-qr ol { list-style: none; min-height: 7em; opacity: .85; }
