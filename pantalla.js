@@ -5,6 +5,15 @@ import { cliente } from './db.js';
 const parametros = new URLSearchParams(location.search);
 if (parametros.has('pantalla')) iniciar();
 else if (parametros.has('unirse')) pedirNombre();
+else if (matchMedia('(pointer: coarse)').matches) {
+  // En el celular, antes del primer dibujo sin nombre, se pide.
+  document.addEventListener('pointerdown', function frenar(e) {
+    if (e.target.id !== 'lienzo' || document.getElementById('apodo').value.trim()) return;
+    e.stopPropagation();
+    e.preventDefault();
+    if (!document.getElementById('unirse')) pedirNombre();
+  }, true);
+}
 
 // Quien llega por el QR pone su nombre antes de jugar.
 async function pedirNombre() {
