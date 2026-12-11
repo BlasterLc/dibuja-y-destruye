@@ -21,12 +21,16 @@ Sin registro y pensado para el celular. Construido en el **Supabase Builder Day 
 
 ¿Y la víctima? Una web conocida al azar, o **la tuya**: pega la URL y destrúyela, pantalla por pantalla.
 
+## 📺 Pantalla grande, todos contra la misma página
+
+Abre [dibuja-y-destruye.vercel.app/?pantalla](https://dibuja-y-destruye.vercel.app/?pantalla) en un computador o proyector. La gente escanea el QR, dibuja en su celular y **su dibujo cae en la pantalla grande en vivo**, con su nombre.
+
 ## Cómo usa Supabase
 
 | Función | Para qué |
 |---|---|
 | **Database** | Guarda cada destrucción (dibujo, nombre, % de daño). Permisos con Row Level Security. |
-| **Realtime** | El muro y el ranking se actualizan en vivo cuando otra persona juega. |
+| **Realtime** | El muro y el ranking se actualizan en vivo, y la pantalla grande recibe los dibujos de todos. |
 | **Edge Functions** | `juez`: Gemini reconoce el dibujo y elige poder y movimiento.<br>`voz`: ElevenLabs grita el resultado.<br>`captura`: Firecrawl fotografía la URL que pegues, con límite de uso. |
 
 Las claves de las APIs viven como secretos en las Edge Functions. La clave `anon` que está en `config.js` es pública por diseño.
@@ -45,6 +49,7 @@ HTML, CSS y JavaScript sin build. [Matter.js](https://brm.io/matter-js/) para la
 | `db.js`, `marcador.js` | Muro y ranking con Supabase |
 | `juez.js`, `voz.js`, `sonido.js` | IA, voz y efectos de sonido |
 | `webpropia.js`, `conocidas.js` | Las páginas víctimas |
+| `pantalla.js` | Modo pantalla grande con QR |
 | `supabase/functions/` | Las tres Edge Functions |
 
 ## Correrlo
